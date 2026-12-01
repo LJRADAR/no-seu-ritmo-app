@@ -1,0 +1,107 @@
+/* Identificadores estáveis: preservar para manter o histórico. */
+const WORKOUTS = {
+  "A": [
+    {
+      "id": "squat",
+      "name": "Agachamento com cabo",
+      "reps": "2 × 8–12",
+      "focus": "Pernas · peso corporal",
+      "video": "Zugp_0jVvY0",
+      "instruction": "Pés firmes, calcanhares no chão. Desça devagar até uma altura confortável. O cabo à frente é só referência; não apoie seu peso nele.",
+      "note": "Rafael Cachorari · português. Referência de agachamento livre. Faça sem carga, com o cabo apenas como referência de equilíbrio.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "bridge",
+      "name": "Ponte de glúteos",
+      "reps": "2 × 10–15",
+      "focus": "Glúteos · colchonete",
+      "video": "3kQfcIUXI28",
+      "instruction": "Deite com joelhos dobrados e pés apoiados. Eleve o quadril sem arquear a lombar; retorne devagar.",
+      "note": "RUH Bath / NHS · inglês. Use apenas a versão com os DOIS pés apoiados; não avance para uma perna.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "hip-abduction",
+      "name": "Elevação lateral da perna",
+      "reps": "2 × 10 por lado",
+      "focus": "Quadril · apoio fixo",
+      "video": "apu4gRKY0fY",
+      "instruction": "Mão numa bancada fixa, tronco ereto. Abra uma perna pouco para o lado, sem inclinar o corpo. Faça os dois lados antes de marcar a série.",
+      "note": "RUH Bath / NHS · inglês. Nesta fase, faça sem elástico e sem peso.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "calf",
+      "name": "Elevação de panturrilhas",
+      "reps": "2 × 12–15",
+      "focus": "Panturrilhas · apoio fixo",
+      "video": "qmihweq30nA",
+      "instruction": "Segure numa bancada fixa. Eleve os dois calcanhares e desça com controle, mantendo os pés no chão entre repetições.",
+      "note": "Kar Weng · inglês. Use os dois pés e apoio estável.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "march",
+      "name": "Elevação alternada dos joelhos",
+      "reps": "2 × 8 por lado",
+      "focus": "Abdômen e equilíbrio · cabo",
+      "video": "oeBQGTG-HME",
+      "instruction": "Eleve um joelho de cada vez até uma altura confortável, sem inclinar ou torcer o tronco. Cabo como referência; bancada para apoio firme.",
+      "note": "VNA Health Group · inglês. A demonstração usa apoio fixo, uma alternativa mais estável ao cabo.",
+      "series": 2,
+      "start": 0
+    }
+  ],
+  "B": [
+    {
+      "id": "pushup",
+      "name": "Flexão de braços",
+      "reps": "2 × 5–10",
+      "focus": "Peito e tríceps · peso corporal",
+      "video": "Gvm5Q29UHbk",
+      "instruction": "Mãos numa bancada fixa ou no chão, conforme sua capacidade. Mantenha o corpo alinhado e desça com controle.",
+      "note": "NASM · inglês. A demonstração mostra a versão inclinada; a bancada deve estar firme.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "row",
+      "name": "Remada unilateral apoiada",
+      "reps": "2 × 8–12 por braço",
+      "focus": "Costas · halter ou mochila leve",
+      "video": "pCceSg5mWD8",
+      "instruction": "Apoie uma mão numa bancada firme. Puxe o peso em direção ao quadril, sem girar o tronco. Complete os dois braços antes de marcar a série.",
+      "note": "Lauret Training · português. 10 kg só se conseguir oito repetições com controle e reserva; caso contrário, use carga menor.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "lateral-raise",
+      "name": "Elevação lateral com elástico",
+      "reps": "2 × 10–12",
+      "focus": "Ombros · elástico leve",
+      "video": "BF4pT6qWJZA",
+      "instruction": "Pise no elástico conforme o manual do kit. Eleve os braços até, no máximo, a altura dos ombros e desça devagar.",
+      "note": "Danilo Amorim · português. O vídeo usa elástico tubular com pegadores, como o seu kit: comece pelo tubo mais leve (confira na tabela do kit). Mantenha as duas séries do app, sem ir à falha.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "curl",
+      "name": "Rosca de bíceps com elástico",
+      "reps": "2 × 10–12",
+      "focus": "Bíceps · elástico leve",
+      "video": "eBJr7e7OJoc",
+      "instruction": "Elástico firme sob os pés, cotovelos junto ao corpo. Dobre os braços sem embalar o tronco; controle a volta.",
+      "note": "Matheus Nascimento - Emagrecimento Feminino · português. O vídeo usa uma super band, igual à sua faixa longa preta: pise no centro com os dois pés. Se preferir o kit tubular, use as alças e feche os mosquetões até travar. Mantenha duas séries e reserva de repetições.",
+      "series": 2,
+      "start": 0
+    }
+  ]
+};
+if (typeof module !== "undefined") module.exports = WORKOUTS;
