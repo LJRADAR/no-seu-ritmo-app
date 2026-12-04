@@ -2,7 +2,7 @@
 // Service worker (v4.6): guarda os arquivos do próprio app para abrir sem internet.
 // Vídeos, miniaturas e qualquer endereço de outro site NÃO são interceptados nem guardados.
 // Ao publicar uma versão nova, atualize VERSION (um teste confere que é igual ao package.json).
-const VERSION = '4.7.1';
+const VERSION = '4.22.0';
 const CACHE = `nsr-${VERSION}`;
 const PRECACHE = [
   './',
@@ -16,9 +16,6 @@ const PRECACHE = [
   'assets/fonts/barlow-700.woff2',
   'assets/fonts/barlow-condensed-700-italic.woff2',
   'assets/fonts/barlow-condensed-800-italic.woff2',
-  'assets/equipment-375.webp',
-  'assets/equipment-768.webp',
-  'assets/equipment-1536.webp',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
   'assets/icons/icon-maskable-512.png',
@@ -31,7 +28,17 @@ const PRECACHE = [
   'protect.js',
   'awake.js',
   'offline.js',
-  'report.js'
+  'report.js',
+  'workout.js',
+  'welcome.js',
+  'evolution.js',
+  'routine.js',
+  'main.js',
+  'dom.js',
+  'store.js',
+  'notices.js',
+  'timer.js',
+  'video.js'
 ];
 
 self.addEventListener('install', event => {

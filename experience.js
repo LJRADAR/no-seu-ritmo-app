@@ -1,29 +1,37 @@
-'use strict';
+import {$, escapeHtml} from './dom.js';
+import {C, currentKey, currentList, save, state} from './store.js';
+import {canSpeak, speak, startTimer} from './timer.js';
+import {renderEvolution} from './evolution.js';
+import {notify} from './notices.js';
+
 // Recursos de experiência; o plano e os identificadores de séries são preservados.
-let focusIndex = null;
-let focusSession = '';
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-const equipment = id => ['curl', 'lateral-raise'].includes(id) ? 'band' : id === 'row' ? 'weight' : 'body';
+export const equipment = id => ['curl', 'lateral-raise'].includes(id) ? 'band' : id === 'row' ? 'weight' : 'body';
 const equipmentName = {
   body: 'Peso corporal / apoio',
   weight: 'Halter / mochila',
   band: 'Elástico'
 };
 
-function renderExperience() {
-  if (focusSession !== currentKey()) {
-    focusIndex = null;
-    focusSession = currentKey();
-  }
+export function renderExperience() {
   const current = C.session(state);
   current.measurements ||= C.measurements({}, state.selection.day);
   $('#effort').value = current.effort || '';
+  // v4.20 · Como estou hoje.
+  const checkin = current.checkin || {};
+  $('#checkin-pain').value = checkin.pain ?? '';
+  $('#checkin-pain-after').value = checkin.painAfter ?? '';
+  $('#checkin-sleep').value = checkin.sleep || '';
+  $('#checkin-energy').value = checkin.energy || '';
+  $('#ask-checkin').checked = state.preferences.askCheckin;
   $('#rest-length').value = String(state.preferences.rest);
   $('#auto-rest').checked = state.preferences.autoRest;
+  $('#voice').checked = state.preferences.voice;
   document.querySelectorAll('#exercises .exercise').forEach(card => {
     const e = currentList().find(e => e.id === card.dataset.exercise);
     const wasOpen = card.querySelector('.performance-fields')?.open;
     card.querySelector('.performance-fields')?.remove();
+    card.querySelector('.tip-field')?.remove();
     const panel = document.createElement('details');
     panel.className = 'performance-fields';
     panel.open = !!wasOpen;
@@ -66,9 +74,27 @@ function renderExperience() {
         data.resistance = load.value;
         save();
       };
+      // v4.18 · Marcação da série, a mesma do modo treino.
+      const tagLabel = document.createElement('label');
+      tagLabel.textContent = 'Marcação';
+      const tag = document.createElement('select');
+      tag.setAttribute('aria-label', `${e.name}, série ${i+1}, marcação`);
+      for (const [value, text] of [['', 'Nenhuma'], ...Object.entries(C.SET_TAGS)]) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = text;
+        tag.append(option);
+      }
+      tag.value = C.setTag(data.tag);
+      tag.onchange = () => {
+        if (tag.value) data.tag = tag.value; else delete data.tag;
+        save();
+        if (tag.value === 'dor') notify('Pare se a dor for forte ou não passar. Anote e converse com seu profissional antes do próximo treino. Dor no peito, falta de ar intensa ou desmaio exigem atendimento.');
+      };
       repsLabel.append(reps);
       loadLabel.append(load);
-      row.append(repsLabel, loadLabel);
+      tagLabel.append(tag);
+      row.append(repsLabel, loadLabel, tagLabel);
       panel.append(row);
     }
     const previous = state.logs.slice().reverse().find(l => l.key !== currentKey() && l.measurements && Object.entries(l.measurements).some(([key, m]) => key.startsWith(e.id + ':') && (m.reps !== null || m.resistance)));
@@ -83,13 +109,32 @@ function renderExperience() {
       }).join(' / ');
       panel.append(past);
     }
-    card.querySelector('.cardbody').append(panel);
+    card.querySelector('.ex-more-body').append(tipField(e), panel);
     card.querySelector('.rest').textContent = `Descansar ${state.preferences.rest} segundos`;
   });
   renderJourney();
-  paintFocus();
   renderDashboard();
   renderLibrary();
+}
+
+// v4.17 · Dica fixa por exercício. Texto do usuário (ajuste do banco, cor do elástico…), não orientação do app.
+function tipField(exercise) {
+  const label = document.createElement('label');
+  label.className = 'tip-field';
+  label.textContent = 'Minha dica para este exercício';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = C.TIP_MAX;
+  input.placeholder = 'Ex.: banco na altura 4, elástico verde';
+  input.value = state.exerciseTips[exercise.id] || '';
+  input.setAttribute('aria-describedby', `tip-help-${exercise.id}`);
+  input.oninput = () => { C.setTip(state, exercise.id, input.value); save(); };
+  const help = document.createElement('span');
+  help.className = 'small';
+  help.id = `tip-help-${exercise.id}`;
+  help.textContent = 'Fica fixa e aparece no modo treino. Só neste aparelho e nos seus backups.';
+  label.append(input, help);
+  return label;
 }
 
 function renderJourney() {
@@ -97,79 +142,22 @@ function renderJourney() {
     cycle,
     week
   } = state.selection, done = state.logs.filter(l => l.cycle === cycle && l.week === week && l.day < 4).length;
+  // Desde a v4.9 a semana aparece nos botões dos dias; o bloco só existe se o HTML o tiver.
+  if (!$('#journey')) return;
   $('#journey').innerHTML = `<div class="journey-head"><span>SEU COMPROMISSO DA SEMANA</span><strong>${done} de 4 treinos</strong></div><progress max="4" value="${done}" aria-label="Treinos registrados nesta semana do ciclo"></progress><p>4 dias de força · 3 dias de recuperação · ${week===1?'Adaptação':'Consistência'} · Recuperar também é evoluir.</p>`;
 }
 
-function paintFocus(move = false) {
-  const cards = [...document.querySelectorAll('#exercises .exercise')];
-  $('#exercises').classList.toggle('focused', focusIndex !== null);
-  cards.forEach((card, i) => {
-    card.hidden = focusIndex !== null && i !== focusIndex;
-  });
-  $('#focus-controls').hidden = focusIndex === null;
-  $('#focus-start').hidden = focusIndex !== null;
-  if (focusIndex === null) return;
-  $('#focus-status').textContent = `Exercício ${focusIndex+1} de ${cards.length} · ${currentList()[focusIndex].name}`;
-  $('#focus-prev').disabled = focusIndex === 0;
-  $('#focus-next').textContent = focusIndex === cards.length - 1 ? 'Revisar e finalizar' : 'Próximo exercício';
-  if (move) {
-    const heading = cards[focusIndex].querySelector('h3');
-    heading.tabIndex = -1;
-    heading.focus();
-  }
-}
-$('#focus-start').onclick = () => {
-  const current = C.session(state);
-  if (!currentList().length) return;
-  focusIndex = Math.max(0, currentList().findIndex(e => Array.from({
-    length: e.series
-  }, (_, i) => current.sets[`${e.id}:${i}`]).some(done => !done)));
-  focusSession = currentKey();
-  paintFocus(true);
-  notify('Modo guiado iniciado. Faça o aquecimento antes das séries; avance no seu ritmo.');
-};
-$('#focus-prev').onclick = () => {
-  focusIndex = Math.max(0, focusIndex - 1);
-  paintFocus(true);
-};
-$('#focus-next').onclick = () => {
-  if (focusIndex < currentList().length - 1) {
-    focusIndex++;
-    paintFocus(true);
-  } else {
-    focusIndex = null;
-    paintFocus();
-    $('#effort').focus();
-    notify('Revise suas séries e anotações. Somente séries feitas devem ser marcadas.');
-  }
-};
-$('#focus-exit').onclick = () => {
-  focusIndex = null;
-  paintFocus();
-  $('#focus-start').focus();
-};
+// O antigo modo guiado (v4) foi substituído pelo modo treino em tela cheia (workout.js, v4.10).
 
-function afterSet(key, done) {
+export function afterSet(key, done) {
   const remaining = C.validSetKeys(state.selection.day).length - C.count(C.session(state).sets, state.selection.day);
   $('#set-feedback').textContent = remaining ? `${remaining} séries restantes. Respeite seu descanso.` : 'Séries marcadas. Faça o cardio no seu ritmo e registre como foi.';
   if (done && state.preferences.autoRest && remaining) startTimer(state.preferences.rest, 'Descanso');
 }
-$('#effort').onchange = e => {
-  C.session(state).effort = C.effort(e.target.value);
-  save();
-};
-$('#rest-length').onchange = e => {
-  state.preferences.rest = Number(e.target.value);
-  save();
-  renderExperience();
-};
-$('#auto-rest').onchange = e => {
-  state.preferences.autoRest = e.target.checked;
-  save();
-};
 
-function renderDashboard() {
+export function renderDashboard() {
   renderJourney();
+  renderEvolution();
   const total = state.logs.filter(l => l.day < 4).length,
     cycles = state.cycles.filter(c => state.logs.filter(l => l.cycle === c && l.day < 4).length === 8).length;
   const sets = state.logs.reduce((n, l) => n + (l.sets ? C.count(l.sets, l.day) : 0), 0);
@@ -209,14 +197,6 @@ function renderCalendar() {
   }
   $('#calendar').innerHTML = cells.join('');
 }
-$('#month-prev').onclick = () => {
-  calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
-  renderCalendar();
-};
-$('#month-next').onclick = () => {
-  calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
-  renderCalendar();
-};
 
 function renderLibrary() {
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -226,6 +206,61 @@ function renderLibrary() {
   $('#library-count').textContent = `${exercises.length} exercícios encontrados no seu plano.`;
   $('#exercise-library').innerHTML = exercises.map(e => `<article class="library-item"><div><span class="equipment-tag">${equipmentName[equipment(e.id)]}</span><h3>${escapeHtml(e.name)}</h3><p>${escapeHtml(e.instruction)}</p></div><button data-video="${e.id}">Ver demonstração</button></article>`).join('') || '<p>Nenhum exercício encontrado. Tente outro termo ou equipamento.</p>';
 }
-$('#exercise-search').oninput = renderLibrary;
-$('#equipment-filter').onchange = renderLibrary;
-renderExperience();
+
+// Inicialização: eventos e primeira pintura. Chamado uma vez por main.js, na ordem dos módulos.
+export function init() {
+  for (const id of ['#checkin-pain', '#checkin-pain-after']) {
+    const select = $(id);
+    select.append(new Option('Não anotada', ''));
+    for (let n = 0; n <= 10; n++) select.append(new Option(n === 0 ? '0 · sem dor' : n === 10 ? '10 · a pior possível' : String(n), String(n)));
+  }
+  const checkinFields = {'#checkin-pain': 'pain', '#checkin-pain-after': 'painAfter', '#checkin-sleep': 'sleep', '#checkin-energy': 'energy'};
+  for (const [id, field] of Object.entries(checkinFields)) {
+    $(id).onchange = e => {
+      const current = C.session(state);
+      const value = field.startsWith('pain') ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value;
+      const next = C.checkin({...current.checkin, [field]: value});
+      if (next) current.checkin = next; else delete current.checkin;
+      save();
+      if (field.startsWith('pain')) $('#checkin-help').textContent = value > 0 ? 'Anotado. Se a dor for forte ou não passar, não treine hoje e converse com seu profissional.' : '';
+    };
+  }
+  $('#ask-checkin').onchange = e => {
+    state.preferences.askCheckin = e.target.checked;
+    save();
+  };
+  $('#effort').onchange = e => {
+    C.session(state).effort = C.effort(e.target.value);
+    save();
+  };
+  $('#rest-length').onchange = e => {
+    state.preferences.rest = Number(e.target.value);
+    save();
+    renderExperience();
+  };
+  $('#auto-rest').onchange = e => {
+    state.preferences.autoRest = e.target.checked;
+    save();
+  };
+  // v4.16 · Voz no fim do descanso. Ao ligar, fala uma frase de teste (o toque libera a voz no iPhone).
+  if (!canSpeak()) {
+    $('#voice').disabled = true;
+    $('#voice-status').textContent = 'Este navegador não oferece voz. O som e o aviso na tela continuam.';
+  }
+  $('#voice').onchange = e => {
+    state.preferences.voice = e.target.checked;
+    save();
+    if (e.target.checked) speak('Aviso por voz ligado.');
+  };
+  $('#month-prev').onclick = () => {
+    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
+    renderCalendar();
+  };
+  $('#month-next').onclick = () => {
+    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
+    renderCalendar();
+  };
+  $('#exercise-search').oninput = renderLibrary;
+  $('#equipment-filter').onchange = renderLibrary;
+  renderExperience();
+}

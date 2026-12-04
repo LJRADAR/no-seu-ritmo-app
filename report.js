@@ -1,4 +1,7 @@
-'use strict';
+import {$} from './dom.js';
+import {C, download, state} from './store.js';
+import {notify} from './notices.js';
+
 // Resumo para o profissional (v4.7): página para imprimir/salvar em PDF e planilha CSV.
 // Só lê o histórico já registrado. Não altera treinos, registros nem snapshots.
 const REPORT_PERIODS = {'30d': 'Últimos 30 dias', cycle: 'Ciclo selecionado', all: 'Todo o histórico'};
@@ -15,6 +18,7 @@ function seriesText(series) {
   const parts = [];
   if (series.reps !== null) parts.push(`${series.reps} reps`);
   if (series.resistance) parts.push(series.resistance);
+  if (series.tag) parts.push(C.SET_TAGS[series.tag].toLowerCase());
   return parts.length ? parts.join(' · ') : 'feita, sem anotação';
 }
 
@@ -39,6 +43,8 @@ function renderReport(period = $('#report-period').value, now = new Date()) {
   totals.append(el('li', `Treinos de força registrados: ${report.strengthCount}`));
   totals.append(el('li', `Dias de recuperação registrados: ${report.recoveryCount}`));
   totals.append(el('li', `Séries marcadas como feitas: ${report.setsDone}`));
+  // v4.18 · Marcações das séries, só quando existem. "Senti dor" vem primeiro: é o que mais importa na consulta.
+  for (const tag of ['dor', 'parei-antes', 'mais-leve']) if (report.tagCounts[tag]) totals.append(el('li', `Séries marcadas “${C.SET_TAGS[tag]}”: ${report.tagCounts[tag]}`));
   if (report.legacyCount) totals.append(el('li', `Registros da versão antiga, sem séries guardadas: ${report.legacyCount}`));
   root.append(totals);
 
@@ -71,7 +77,7 @@ function renderReport(period = $('#report-period').value, now = new Date()) {
       }
       root.append(section);
     }
-    root.append(el('h4', 'Esforço e anotações'));
+    root.append(el('h4', 'Esforço, como estava e anotações'));
     const list = el('ul', undefined, 'report-sessions');
     for (const session of report.sessions) {
       const item = el('li');
@@ -79,6 +85,7 @@ function renderReport(period = $('#report-period').value, now = new Date()) {
       const details = [];
       if (session.legacy) details.push('séries não guardadas na versão antiga');
       details.push(session.effort ? `esforço ${session.effort}` : 'esforço não anotado');
+      if (session.checkin) details.push(C.checkinText(session.checkin));
       details.push(session.note || 'sem anotação');
       item.append(el('span', details.join(' · ')));
       list.append(item);
@@ -107,14 +114,17 @@ function printReport() {
   window.print();
 }
 
-$('#report-show').onclick = () => {
-  renderReport();
-  $('#report h3').setAttribute('tabindex', '-1');
-  $('#report h3').focus();
-};
-$('#report-csv').onclick = () => {
-  const period = $('#report-period').value;
-  download(C.reportCsv(state, period), `no-seu-ritmo-resumo-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
-  notify('Planilha preparada. Ela abre no Excel, no Numbers ou no Google Planilhas. No iPhone, confira em Arquivos.');
-};
-$('#report-period').onchange = () => { if (!$('#report').hidden) renderReport(); };
+// Inicialização: eventos e primeira pintura. Chamado uma vez por main.js, na ordem dos módulos.
+export function init() {
+  $('#report-show').onclick = () => {
+    renderReport();
+    $('#report h3').setAttribute('tabindex', '-1');
+    $('#report h3').focus();
+  };
+  $('#report-csv').onclick = () => {
+    const period = $('#report-period').value;
+    download(C.reportCsv(state, period), `no-seu-ritmo-resumo-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
+    notify('Planilha preparada. Ela abre no Excel, no Numbers ou no Google Planilhas. No iPhone, confira em Arquivos.');
+  };
+  $('#report-period').onchange = () => { if (!$('#report').hidden) renderReport(); };
+}

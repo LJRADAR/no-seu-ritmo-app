@@ -1,4 +1,5 @@
-'use strict';
+import {$} from './dom.js';
+
 // Funcionamento sem internet (v4.6): registra o service worker, avisa quando há versão nova
 // e quando o aparelho está sem conexão. Não altera treino, registros nem snapshots.
 let waitingWorker = null;
@@ -43,22 +44,25 @@ async function registerOffline() {
   }
 }
 
-$('#update-apply').onclick = () => {
-  if (!waitingWorker) return;
-  updateRequested = true;
-  $('#update-apply').disabled = true;
-  waitingWorker.postMessage('skip-waiting');
-};
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    // Só recarrega quando a pessoa pediu a atualização (evita recarregar no meio do treino).
-    // (Uma atualização iniciada em outra aba não recarrega esta.)
-    if (reloading || !updateRequested) return;
-    reloading = true;
-    location.reload();
-  });
+// Inicialização: eventos e primeira pintura. Chamado uma vez por main.js, na ordem dos módulos.
+export function init() {
+  $('#update-apply').onclick = () => {
+    if (!waitingWorker) return;
+    updateRequested = true;
+    $('#update-apply').disabled = true;
+    waitingWorker.postMessage('skip-waiting');
+  };
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // Só recarrega quando a pessoa pediu a atualização (evita recarregar no meio do treino).
+      // (Uma atualização iniciada em outra aba não recarrega esta.)
+      if (reloading || !updateRequested) return;
+      reloading = true;
+      location.reload();
+    });
+  }
+  window.addEventListener('online', renderConnection);
+  window.addEventListener('offline', renderConnection);
+  renderConnection();
+  registerOffline();
 }
-window.addEventListener('online', renderConnection);
-window.addEventListener('offline', renderConnection);
-renderConnection();
-registerOffline();
