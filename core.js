@@ -23,6 +23,16 @@
     });
     return result;
   }
+  // v4.24 · Registro concluído guarda só as séries do plano daquele dia: exercício incluído depois não entra
+  // em registro antigo (não aparece como "não feito" no histórico, no resumo nem no CSV).
+  function normalizeLogSets(value, day) {
+    const result = {};
+    for (const key of validSetKeys(day)) if (Object.prototype.hasOwnProperty.call(value, key)) result[key] = value[key] === true;
+    return result;
+  }
+  // Exercícios que existiam no registro (todos, para a sessão em andamento).
+  const logExercises = log => list(log.day).filter(e => !log.sets || Object.prototype.hasOwnProperty.call(log.sets, `${e.id}:0`));
+  const logSetTotal = log => logExercises(log).reduce((n, e) => n + e.series, 0);
   // v4.18 · Marcação opcional da série, escolhida pelo usuário. Só descreve; não muda a contagem nem o plano.
   const SET_TAGS = {'mais-leve': 'Fiz mais leve', 'parei-antes': 'Parei antes do fim', dor: 'Senti dor'};
   const setTag = value => Object.prototype.hasOwnProperty.call(SET_TAGS, value) ? value : '';
@@ -71,7 +81,7 @@
     const sessions = object(state.sessions) ? Object.values(state.sessions) : [];
     return !sessions.some(s => object(s) && ((object(s.sets) && Object.values(s.sets).some(v => v === true)) || (typeof s.note === 'string' && s.note.trim())));
   }
-  function repTarget(exercise) { const match = /×\s*(\d+)/.exec(exercise?.reps || ''); return match ? Number(match[1]) : 10; }
+  function repTarget(exercise) { const match = /×\s*(?:até\s*)?(\d+)/.exec(exercise?.reps || ''); return match ? Number(match[1]) : 10; }
   // Último registro anotado de uma série (ou de qualquer série do exercício), sem contar a sessão atual.
   function lastMeasurement(state, exerciseId, setIndex, excludeKey) {
     const logs = (Array.isArray(state.logs) ? state.logs : []).filter(log => log.key !== excludeKey && log.measurements)
@@ -118,8 +128,8 @@
   function spokenTarget(reps) {
     return String(reps).replace(/^(\d+)\s*×\s*/, (_, n) => `${n} ${n === '1' ? 'série' : 'séries'} de `).replace(/\s*[–-]\s*/g, ' a ');
   }
-  // Exercício feito um lado de cada vez ("por braço", "por lado"): devolve a palavra, ou '' se não for.
-  function sideWord(reps) { return /por (braço|lado)/.exec(String(reps))?.[1] || ''; }
+  // Exercício feito um lado de cada vez ("por braço", "por lado", "por perna"): devolve a palavra, ou '' se não for.
+  function sideWord(reps) { return /por (braço|lado|perna)/.exec(String(reps))?.[1] || ''; }
   function exercisesWithData(state) {
     return [...workouts.A, ...workouts.B].map(e => ({id: e.id, name: e.name, points: exerciseSeries(state, e.id).length})).filter(e => e.points);
   }
@@ -207,7 +217,7 @@
       state.logs.push({key, ...position, date,
         note: typeof log.note === 'string' ? log.note : '',
         // A versão anterior não guardava séries no momento da conclusão.
-        sets: legacy || !object(log.sets) ? null : normalizeSets(log.sets, position.day),
+        sets: legacy || !object(log.sets) ? null : normalizeLogSets(log.sets, position.day),
         legacy: legacy || log.legacy === true, ...extras(log, position.day)});
     }
     state.cycles = [...cycles].sort((a, b) => a - b);
@@ -334,7 +344,7 @@
     const report = {period, strengthCount: strength.length, recoveryCount: logs.length - strength.length, setsDone: 0,
       legacyCount: strength.filter(log => log.sets === null).length, tagCounts: {}, exercises: [], sessions: []};
     for (const exercise of [...workouts.A, ...workouts.B]) {
-      const rows = strength.filter(log => log.sets !== null && list(log.day).some(e => e.id === exercise.id)).map(log => ({
+      const rows = strength.filter(log => log.sets !== null && logExercises(log).some(e => e.id === exercise.id)).map(log => ({
         date: log.date, cycle: log.cycle, week: log.week, day: log.day,
         series: Array.from({length: exercise.series}, (_, i) => {
           const key = `${exercise.id}:${i}`, m = log.measurements?.[key] || {};
@@ -369,7 +379,7 @@
       if (log.day >= 4) { rows.push([...base, 'Recuperação', '', '', '', '', '', ...tail, '', ...daily]); continue; }
       const workout = log.day % 2 ? 'B' : 'A';
       if (log.sets === null) { rows.push([...base, workout, 'Séries não registradas na versão antiga', '', '', '', '', ...tail, '', ...daily]); continue; }
-      for (const exercise of list(log.day)) {
+      for (const exercise of logExercises(log)) {
         for (let i = 0; i < exercise.series; i++) {
           const key = `${exercise.id}:${i}`, m = log.measurements?.[key] || {};
           rows.push([...base, workout, exercise.name, i + 1, log.sets[key] === true ? 'sim' : 'não',
@@ -388,5 +398,5 @@
     resume(now = Date.now()) { this.end = now + this.remaining * 1000; this.running = this.remaining > 0; }
     repeat(now = Date.now()) { this.start(this.duration, this.label, now); }
   }
-  return {backupText, backupFilename, validTime, firstTrainingStart, calendarIcs, icsFold, dayKind, weekSummary, exerciseSeries, exerciseBest, spokenTarget, sideWord, exercisesWithData, needsWelcome, repTarget, lastMeasurement, DAY_NAMES, formatDate, reportLogs, buildReport, reportCsv, csvCell, cleanName, displayName, NAME_MAX, cleanTip, setTip, TIP_MAX, backupReminder, BACKUP_DAYS, BACKUP_LOGS, returnGap, RETURN_DAYS, RETURN_LONG_DAYS, measurements, SET_TAGS, setTag, effort, checkin, checkinText, SLEEP, ENERGY, TEXT_SIZES, object, list, sessionKey, parseKey, validSetKeys, normalize, emptyState, session, count, complete, newCycle, parseBackup, Timer};
+  return {backupText, backupFilename, validTime, firstTrainingStart, calendarIcs, icsFold, dayKind, weekSummary, exerciseSeries, exerciseBest, spokenTarget, sideWord, exercisesWithData, needsWelcome, repTarget, lastMeasurement, DAY_NAMES, formatDate, reportLogs, buildReport, reportCsv, csvCell, cleanName, displayName, NAME_MAX, cleanTip, setTip, TIP_MAX, backupReminder, BACKUP_DAYS, BACKUP_LOGS, returnGap, RETURN_DAYS, RETURN_LONG_DAYS, measurements, SET_TAGS, setTag, effort, checkin, checkinText, SLEEP, ENERGY, TEXT_SIZES, object, list, sessionKey, parseKey, validSetKeys, logExercises, logSetTotal, normalize, emptyState, session, count, complete, newCycle, parseBackup, Timer};
 });

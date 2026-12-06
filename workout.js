@@ -124,14 +124,16 @@ function wkSide(exercise) {
     wk.side = wk.side === 1 ? 2 : 1;
     paint();
     if (wk.side === 2) {
-      const message = word === 'braço' ? 'Agora o outro braço.' : 'Agora o outro lado.';
+      const message = word === 'braço' ? 'Agora o outro braço.' : word === 'perna' ? 'Agora a outra perna.' : 'Agora o outro lado.';
       wkAnnounce(message);
       speak(message);
     }
   }, {id: 'wk-side-btn'});
   const paint = () => {
-    label.textContent = `${word === 'braço' ? 'Braço' : 'Lado'} ${wk.side} de 2`;
-    button.textContent = wk.side === 1 ? `Terminei o 1º ${word}` : `Voltar ao 1º ${word}`;
+    label.textContent = `${word === 'braço' ? 'Braço' : word === 'perna' ? 'Perna' : 'Lado'} ${wk.side} de 2`;
+    // "perna" é feminino: "a 1ª perna"; braço e lado: "o 1º".
+    const first = word === 'perna' ? `1ª ${word}` : `1º ${word}`;
+    button.textContent = wk.side === 1 ? `Terminei ${word === 'perna' ? 'a' : 'o'} ${first}` : `Voltar ${word === 'perna' ? 'à' : 'ao'} ${first}`;
   };
   paint();
   box.append(label, button);

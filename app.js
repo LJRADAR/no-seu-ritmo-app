@@ -134,7 +134,7 @@ export function renderHistory() {
     title.textContent = `${DAYS[log.day]}, ${shortDay} · ${log.day >= 4 ? 'Recuperação' : `Treino ${log.day % 2 ? 'B' : 'A'}`}`;
     const meta = document.createElement('span');
     meta.className = 'hi-meta';
-    const total = C.list(log.day).reduce((n, e) => n + e.series, 0);
+    const total = log.sets ? C.logSetTotal(log) : 0;
     const parts = [`Ciclo ${log.cycle} · semana ${log.week}`];
     if (log.day < 4) parts.push(log.sets === null ? 'séries não guardadas' : `${C.count(log.sets, log.day)}/${total} séries`);
     if (Number.isInteger(log.duration)) parts.push(`${Math.max(1, Math.round(log.duration / 60))} min de treino`);
@@ -152,7 +152,7 @@ export function renderHistory() {
     details.className = 'small';
     details.textContent = log.day >= 4 ? 'Dia de recuperação. Não conta como treino de força.' : log.sets === null
       ? 'Registro anterior à atualização: as séries não foram guardadas naquela versão.'
-      : C.list(log.day).map(e => `${e.name}: ${Array.from({length: e.series}, (_, i) => log.sets[`${e.id}:${i}`] === true).filter(Boolean).length}/${e.series}`).join(' · ');
+      : C.logExercises(log).map(e => `${e.name}: ${Array.from({length: e.series}, (_, i) => log.sets[`${e.id}:${i}`] === true).filter(Boolean).length}/${e.series}`).join(' · ');
     const button = document.createElement('button');
     button.textContent = 'Desfazer registro';
     button.onclick = () => ask('Desfazer este registro?', 'A conclusão sairá do histórico. Suas séries e notas da sessão serão mantidas.', () => {

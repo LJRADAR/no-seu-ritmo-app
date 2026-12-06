@@ -55,6 +55,17 @@ const WORKOUTS = {
       "note": "VNA Health Group · inglês. A demonstração usa apoio fixo, uma alternativa mais estável ao cabo.",
       "series": 2,
       "start": 0
+    },
+    {
+      "id": "split-squat",
+      "name": "Agachamento búlgaro",
+      "reps": "3 × até 8 por perna",
+      "focus": "Pernas e glúteos · banco reto, sem peso",
+      "video": "M0P1XrGQ7XU",
+      "instruction": "Sem peso. Pé de trás apoiado no banco reto; até ele chegar, use um apoio baixo e firme que não deslize. Se precisar, segure numa bancada ou parede para o equilíbrio. Desça devagar, só até uma altura confortável e sem dor, com o tronco firme. Faça as duas pernas antes de marcar a série.",
+      "note": "Ana Sensolo · português. Orientação do seu profissional (06/12/2026): sem peso, 3 séries de até 8 repetições no começo. Faça sem carga, mesmo que o vídeo mostre halteres.",
+      "series": 3,
+      "start": 0
     }
   ],
   "B": [
