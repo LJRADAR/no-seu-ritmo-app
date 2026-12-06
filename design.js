@@ -111,6 +111,8 @@ export function init() {
     `<article><h3>Faixa longa preta</h3><p>Faixa larga em laço (super band), como a do vídeo de rosca de bíceps. Pise no centro com os dois pés. A força dela também não foi conferida.</p></article>` +
     `<article><h3>Corda</h3><p>Nesta base, use só como simulação, com os pés no chão.</p></article>` +
     `<article><h3>Cabo de vassoura</h3><p>Referência de movimento. Não deve sustentar seu peso.</p></article>` +
+    `<article><h3>Suportes de flexão · par</h3><p>Apoios em H com espuma, para a flexão no chão. Deixam o punho reto em vez de dobrado. Use no piso firme, sem tapete que escorregue, e confira se não balançam. Com eles dá para descer mais: desça só até a altura confortável de sempre.</p></article>` +
+    `<article><h3>Banco reto · a comprar</h3><p>Banco fixo de academia (90 cm ou 1 m; o anúncio diz que suporta 250 kg). Quando chegar, serve de apoio firme para a flexão inclinada e para a mão na remada. É baixo para apoiar o equilíbrio em pé; nesses exercícios, continue na bancada. Antes de usar, confira se está nivelado e não balança.</p></article>` +
     `<article><h3>Cinta lombar</h3><p>Use apenas se indicada pelo seu médico ou fisioterapeuta. Ela não substitui a técnica nem permite aumentar a carga.</p></article>` +
     `</div><p class="small">Itens conferidos por foto do equipamento. Âncora de porta não foi identificada. Bancada fixa e colchonete são apoios sugeridos; sua disponibilidade ainda não foi confirmada.</p>`;
   $('#text-size').onchange = event => {

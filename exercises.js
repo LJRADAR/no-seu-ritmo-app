@@ -64,7 +64,7 @@ const WORKOUTS = {
       "reps": "2 × 5–10",
       "focus": "Peito e tríceps · peso corporal",
       "video": "Gvm5Q29UHbk",
-      "instruction": "Mãos numa bancada fixa ou no chão, conforme sua capacidade. Mantenha o corpo alinhado e desça com controle.",
+      "instruction": "Mãos numa bancada fixa, no banco reto ou no chão, conforme sua capacidade. No chão, pode usar os suportes de flexão para manter o punho reto. Mantenha o corpo alinhado e desça com controle, só até a altura confortável.",
       "note": "NASM · inglês. A demonstração mostra a versão inclinada; a bancada deve estar firme.",
       "series": 2,
       "start": 0
@@ -75,7 +75,7 @@ const WORKOUTS = {
       "reps": "2 × 8–12 por braço",
       "focus": "Costas · halter ou mochila leve",
       "video": "pCceSg5mWD8",
-      "instruction": "Apoie uma mão numa bancada firme. Puxe o peso em direção ao quadril, sem girar o tronco. Complete os dois braços antes de marcar a série.",
+      "instruction": "Apoie uma mão numa bancada firme ou no banco reto. Puxe o peso em direção ao quadril, sem girar o tronco. Complete os dois braços antes de marcar a série.",
       "note": "Lauret Training · português. 10 kg só se conseguir oito repetições com controle e reserva; caso contrário, use carga menor.",
       "series": 2,
       "start": 0
