@@ -135,6 +135,19 @@
     }
     return null;
   }
+  // v4.27 · Caminho de níveis pedido pelo usuário. Só o Iniciante tem ficha; os outros ficam bloqueados até a ficha
+  // vir do profissional. A passagem nunca é automática: o app só mostra quantos treinos do nível foram registrados.
+  const LEVELS = [
+    {id: 'iniciante', name: 'Iniciante', weeks: 2, ready: true},
+    {id: 'intermediario', name: 'Intermediário', weeks: 3, ready: false},
+    {id: 'avancado', name: 'Avançado', weeks: 4, changes: 3, ready: false},
+    {id: 'super', name: 'Super', weeks: null, ready: false}
+  ];
+  function levelProgress(state) {
+    const level = LEVELS[0], target = level.weeks * STRENGTH_DAYS;
+    const total = (Array.isArray(state.logs) ? state.logs : []).filter(log => !isRecoveryLog(log)).length;
+    return {level, next: LEVELS[1], done: Math.min(total, target), target, finished: total >= target};
+  }
   // v4.12 · Evolução: resumo da semana e série de um exercício. Só descrevem o que foi registrado;
   // não sugerem carga nem mudam o plano.
   function dayKind(day, week = 1) { return letter(day, week) || 'pausa'; }
@@ -446,5 +459,5 @@
     resume(now = Date.now()) { this.end = now + this.remaining * 1000; this.running = this.remaining > 0; }
     repeat(now = Date.now()) { this.start(this.duration, this.label, now); }
   }
-  return {backupText, backupFilename, validTime, firstTrainingStart, calendarIcs, icsFold, dayKind, weekSummary, exerciseSeries, exerciseBest, spokenTarget, sideWord, exercisesWithData, needsWelcome, repTarget, lastMeasurement, DAY_NAMES, formatDate, reportLogs, buildReport, reportCsv, csvCell, cleanName, displayName, NAME_MAX, cleanTip, setTip, TIP_MAX, backupReminder, BACKUP_DAYS, BACKUP_LOGS, returnGap, RETURN_DAYS, RETURN_LONG_DAYS, measurements, SET_TAGS, setTag, effort, checkin, checkinText, SLEEP, ENERGY, TEXT_SIZES, object, list, sessionKey, parseKey, validSetKeys, logExercises, logSetTotal, logSetCount, letter, isRecoveryLog, logLetter, STRENGTH_DAYS, normalize, emptyState, session, count, complete, newCycle, parseBackup, Timer};
+  return {backupText, backupFilename, validTime, firstTrainingStart, calendarIcs, icsFold, dayKind, weekSummary, exerciseSeries, exerciseBest, spokenTarget, sideWord, exercisesWithData, needsWelcome, repTarget, lastMeasurement, DAY_NAMES, formatDate, reportLogs, buildReport, reportCsv, csvCell, cleanName, displayName, NAME_MAX, cleanTip, setTip, TIP_MAX, backupReminder, BACKUP_DAYS, BACKUP_LOGS, returnGap, RETURN_DAYS, RETURN_LONG_DAYS, measurements, SET_TAGS, setTag, effort, checkin, checkinText, SLEEP, ENERGY, TEXT_SIZES, object, list, sessionKey, parseKey, validSetKeys, logExercises, logSetTotal, logSetCount, letter, isRecoveryLog, logLetter, STRENGTH_DAYS, LEVELS, levelProgress, normalize, emptyState, session, count, complete, newCycle, parseBackup, Timer};
 });

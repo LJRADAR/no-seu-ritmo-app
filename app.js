@@ -5,7 +5,7 @@ import {ask, notify} from './notices.js';
 import {startTimer} from './timer.js';
 import {openVideo} from './video.js';
 import {afterSet, renderDashboard, renderExperience} from './experience.js';
-import {renderDesign} from './design.js';
+import {renderDesign, renderLevelProgress} from './design.js';
 import {renderBackupReminder} from './protect.js';
 import {renderAwake} from './awake.js';
 
@@ -42,6 +42,7 @@ function updateCount() {
   $('#complete').disabled = done || count !== total;
   $('#complete').textContent = done ? 'Dia registrado ✓' : day >= C.STRENGTH_DAYS ? 'Registrar meu dia' : count === total ? 'Registrar treino concluído' : 'Conclua as séries para registrar';
   $('#snapshot-note').hidden = !done;
+  renderLevelProgress();
   // Registros novos ou desfeitos mudam o lembrete de backup.
   renderBackupReminder();
   renderReturnNotice();

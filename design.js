@@ -77,6 +77,17 @@ export function renderDesign() {
     $('#plan-minutes').textContent = `${low}–${low + 10} MIN`;
     $('#sets-minutes').textContent = `${setsLow}–${setsLow + 10}`;
   }
+  renderLevelProgress();
+}
+
+// v4.27 · Quantos treinos do Iniciante já foram registrados. Ao completar, sugere conversar com o profissional; não muda o plano.
+export function renderLevelProgress() {
+  const box = $('#level-progress');
+  if (!box) return;
+  const p = C.levelProgress(state);
+  box.textContent = p.finished
+    ? `Você registrou os ${p.target} treinos do ${p.level.name}. Leve seus registros ao profissional. O ${p.next.name} abre quando a ficha dele chegar; até lá, continue no ${p.level.name}.`
+    : `${p.done} de ${p.target} treinos registrados (2 semanas, de segunda a sexta).`;
 }
 
 function renderName(hour = new Date().getHours()) {
@@ -105,7 +116,14 @@ export function init() {
     applyTheme();
     save();
   };
-  $('#level-path').innerHTML = `<p class="eyebrow">SEU CAMINHO</p><h2>Uma base forte.<br>Um passo de cada vez.</h2><p>Seu plano disponível é o <strong>Iniciante · Base</strong>. As etapas abaixo organizam o aprendizado; não são aumentos automáticos de carga.</p><div class="level-card current"><span class="level-number">01</span><div><span class="equipment-tag">PLANO ATUAL</span><h3>Iniciante</h3><ol class="level-steps"><li><b>1.1 · Técnica</b><span>Conhecer os movimentos, os apoios e uma amplitude confortável.</span></li><li><b>1.2 · Regularidade</b><span>Registrar séries e repetições, respeitar os intervalos e observar a recuperação.</span></li><li><b>1.3 · Revisão da base</b><span>Levar seus registros ao profissional e revisar o próximo passo.</span></li></ol><p class="small">As três etapas usam o plano atual. Não é necessário passar de etapa em uma data fixa.</p></div></div><div class="level-card"><span class="level-number">02</span><div><span class="equipment-tag">AINDA NÃO DISPONÍVEL</span><h3>Intermediário</h3><p>Etapas previstas: consolidar técnica, variar resistência e revisar desempenho. A ficha de exercícios e os vídeos precisam de definição e revisão profissional.</p></div></div><div class="level-card"><span class="level-number">03</span><div><span class="equipment-tag">AINDA NÃO DISPONÍVEL</span><h3>Avançado</h3><p>Etapas previstas: controle, força e habilidades específicas. Não há exercícios avançados liberados nesta versão.</p></div></div><details class="progress-review"><summary>O que observar antes de progredir</summary><ul><li>Consigo executar com controle, sem compensar o movimento?</li><li>Completei as repetições previstas com reserva e sem dor?</li><li>Recuperei-me bem entre as sessões?</li><li>Revisei esses registros com meu profissional?</li></ul><p>São pontos para conversar, não uma liberação automática. O calendário e as conquistas não medem prontidão física.</p></details>`;
+  // v4.27 · Caminho de níveis: Iniciante (2 semanas) → Intermediário (3) → Avançado (4, com 3 trocas de exercícios) → Super.
+  // Só o Iniciante tem ficha. Os outros ficam bloqueados até a ficha vir do profissional; a passagem é sempre confirmada pela pessoa.
+  $('#level-path').innerHTML = `<p class="eyebrow">SEU CAMINHO</p><h2>Uma base forte.<br>Um passo de cada vez.</h2><p>Seu plano disponível é o <strong>Iniciante · Base</strong>. O caminho abaixo foi pensado por você; as fichas dos próximos níveis vêm do seu profissional. Nada muda sozinho: ao fim de cada nível, você decide passar, depois de conversar com ele.</p>`
+    + `<div class="level-card current"><span class="level-number">01</span><div><span class="equipment-tag">PLANO ATUAL · 2 SEMANAS</span><h3>Iniciante</h3><p id="level-progress" role="status"></p><ol class="level-steps"><li><b>1.1 · Técnica</b><span>Conhecer os movimentos, os apoios e uma amplitude confortável.</span></li><li><b>1.2 · Regularidade</b><span>Registrar séries e repetições, respeitar os intervalos e observar a recuperação.</span></li><li><b>1.3 · Revisão da base</b><span>Levar seus registros ao profissional e revisar o próximo passo.</span></li></ol></div></div>`
+    + `<div class="level-card"><span class="level-number">02</span><div><span class="equipment-tag">AGUARDANDO A FICHA · 3 SEMANAS</span><h3>Intermediário</h3><p>Exercícios, séries e vídeos virão do seu profissional. Até lá, este nível fica bloqueado.</p></div></div>`
+    + `<div class="level-card"><span class="level-number">03</span><div><span class="equipment-tag">AGUARDANDO A FICHA · 4 SEMANAS</span><h3>Avançado</h3><p>Os exercícios mudam 3 vezes ao longo das 4 semanas. As fichas de cada troca, e quando trocar, virão do seu profissional.</p></div></div>`
+    + `<div class="level-card"><span class="level-number">04</span><div><span class="equipment-tag">AGUARDANDO A FICHA</span><h3>Super</h3><p>O nível máximo. Duração e ficha ainda a definir com o seu profissional.</p></div></div>`
+    + `<details class="progress-review"><summary>O que observar antes de passar de nível</summary><ul><li>Consigo executar com controle, sem compensar o movimento?</li><li>Completei as repetições previstas com reserva e sem dor?</li><li>Recuperei-me bem entre as sessões?</li><li>Revisei esses registros com meu profissional?</li></ul><p>São pontos para conversar, não uma liberação automática. O calendário e as conquistas não medem prontidão física.</p></details>`;
   $('#equipment-panel').innerHTML = `<h2>Seu espaço. Seu equipamento.</h2><div class="equipment-list">` +
     `<article><h3>Halteres · 2 × 10 kg</h3><p>Use com controle. Se a técnica piorar, troque pela mochila leve ou pelos elásticos. Retire o plástico antes de usar, para o halter não escorregar.</p></article>` +
     `<article><h3>Elásticos tubulares</h3><p>4 tubos (verde, vermelho, preto e azul), 2 alças com mosquetões e uma tira que parece ser de tornozelo. A força de cada cor ainda não foi conferida: veja a tabela na embalagem, no manual ou na alça. Feche os mosquetões até travar e confira tubos e alças antes de cada sessão.</p></article>` +
