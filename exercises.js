@@ -1,6 +1,53 @@
 /* Identificadores estáveis: preservar para manter o histórico. */
+// v4.25: segunda e quarta (Treino A) = peito; terça e quinta (Treino B) = pernas, costas e braços.
 const WORKOUTS = {
   "A": [
+    {
+      "id": "dumbbell-press",
+      "name": "Supino com halteres no chão",
+      "reps": "2 × 10–12",
+      "focus": "Peito e tríceps · halteres, no chão",
+      "video": "JHrTzJFHeqw",
+      "instruction": "Deite no chão ou no colchonete, joelhos dobrados e pés apoiados. Para começar, sente-se com os halteres nas coxas e deite devagar, levando-os junto ao peito. Empurre para cima sem travar os cotovelos e desça com controle até os braços encostarem no chão. Para levantar, leve os halteres de volta às coxas antes de sentar.",
+      "note": "Ramirez Treinador · português. No chão, a descida para nos braços, o que protege o ombro. Comece com carga leve: 10 kg em cada mão só se fizer as repetições com controle e reserva. Quando o banco reto chegar, atualizamos a instrução.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "pushup",
+      "name": "Flexão de braços",
+      "reps": "2 × 5–10",
+      "focus": "Peito e tríceps · peso corporal",
+      "video": "Gvm5Q29UHbk",
+      "instruction": "No chão, com os suportes de flexão para manter o punho reto, ou com as mãos no banco reto ou numa bancada fixa, se precisar de uma versão mais leve. Mantenha o corpo alinhado e desça com controle, só até a altura confortável.",
+      "note": "NASM · inglês. A demonstração mostra a versão inclinada; a bancada deve estar firme.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "dumbbell-fly",
+      "name": "Crucifixo com halteres no chão",
+      "reps": "2 × 10–12",
+      "focus": "Peito · halteres, no chão",
+      "video": "9VblekaxkSM",
+      "instruction": "Deitado no chão, como no supino. Braços para cima, palmas uma de frente para a outra e cotovelos levemente dobrados. Abra os braços devagar até os cotovelos tocarem o chão e volte juntando os halteres acima do peito, sem bater um no outro.",
+      "note": "Ramirez Treinador · português. Use carga mais leve que no supino: o braço aberto pesa mais no ombro. Se o halter de 10 kg ficar pesado, use a mochila leve ou faça só o elástico.",
+      "series": 2,
+      "start": 0
+    },
+    {
+      "id": "band-crossover",
+      "name": "Crossover com elástico",
+      "reps": "2 × 10–12",
+      "focus": "Peito · elástico leve",
+      "video": "uRzJdRZLnIs",
+      "instruction": "Prenda o elástico num ponto firme na altura do peito, atrás de você (grade, poste ou móvel pesado que não se mexa; nunca na maçaneta). Sem ponto firme, passe o tubo por trás das costas, na altura do peito. Uma alça em cada mão, cotovelos levemente dobrados: junte as mãos à frente do peito e volte devagar.",
+      "note": "Fabricio Galli · português. Comece pelo tubo mais leve (confira na tabela do kit) e feche os mosquetões até travar. Confira tubos e alças antes de cada série.",
+      "series": 2,
+      "start": 0
+    }
+  ],
+  "B": [
     {
       "id": "squat",
       "name": "Agachamento com cabo",
@@ -10,6 +57,17 @@ const WORKOUTS = {
       "instruction": "Pés firmes, calcanhares no chão. Desça devagar até uma altura confortável. O cabo à frente é só referência; não apoie seu peso nele.",
       "note": "Rafael Cachorari · português. Referência de agachamento livre. Faça sem carga, com o cabo apenas como referência de equilíbrio.",
       "series": 2,
+      "start": 0
+    },
+    {
+      "id": "split-squat",
+      "name": "Agachamento búlgaro",
+      "reps": "3 × até 8 por perna",
+      "focus": "Pernas e glúteos · banco reto, sem peso",
+      "video": "M0P1XrGQ7XU",
+      "instruction": "Sem peso. Pé de trás apoiado no banco reto; até ele chegar, use um apoio baixo e firme que não deslize. Se precisar, segure numa bancada ou parede para o equilíbrio. Desça devagar, só até uma altura confortável e sem dor, com o tronco firme. Faça as duas pernas antes de marcar a série.",
+      "note": "Ana Sensolo · português. Orientação do seu profissional (06/12/2026): sem peso, 3 séries de até 8 repetições no começo. Faça sem carga, mesmo que o vídeo mostre halteres.",
+      "series": 3,
       "start": 0
     },
     {
@@ -53,30 +111,6 @@ const WORKOUTS = {
       "video": "oeBQGTG-HME",
       "instruction": "Eleve um joelho de cada vez até uma altura confortável, sem inclinar ou torcer o tronco. Cabo como referência; bancada para apoio firme.",
       "note": "VNA Health Group · inglês. A demonstração usa apoio fixo, uma alternativa mais estável ao cabo.",
-      "series": 2,
-      "start": 0
-    },
-    {
-      "id": "split-squat",
-      "name": "Agachamento búlgaro",
-      "reps": "3 × até 8 por perna",
-      "focus": "Pernas e glúteos · banco reto, sem peso",
-      "video": "M0P1XrGQ7XU",
-      "instruction": "Sem peso. Pé de trás apoiado no banco reto; até ele chegar, use um apoio baixo e firme que não deslize. Se precisar, segure numa bancada ou parede para o equilíbrio. Desça devagar, só até uma altura confortável e sem dor, com o tronco firme. Faça as duas pernas antes de marcar a série.",
-      "note": "Ana Sensolo · português. Orientação do seu profissional (06/12/2026): sem peso, 3 séries de até 8 repetições no começo. Faça sem carga, mesmo que o vídeo mostre halteres.",
-      "series": 3,
-      "start": 0
-    }
-  ],
-  "B": [
-    {
-      "id": "pushup",
-      "name": "Flexão de braços",
-      "reps": "2 × 5–10",
-      "focus": "Peito e tríceps · peso corporal",
-      "video": "Gvm5Q29UHbk",
-      "instruction": "Mãos numa bancada fixa, no banco reto ou no chão, conforme sua capacidade. No chão, pode usar os suportes de flexão para manter o punho reto. Mantenha o corpo alinhado e desça com controle, só até a altura confortável.",
-      "note": "NASM · inglês. A demonstração mostra a versão inclinada; a bancada deve estar firme.",
       "series": 2,
       "start": 0
     },

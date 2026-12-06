@@ -13,32 +13,51 @@
     return {cycle: +match[1], week: +match[2], day: +match[3]};
   };
   const validSetKeys = day => list(day).flatMap(e => Array.from({length: e.series}, (_, i) => `${e.id}:${i}`));
+  // Ordem dos exercícios na versão 1 (dados sem schemaVersion guardavam a posição, "0-0"), antes de qualquer
+  // mudança no plano. Mantida fixa para que backups antigos continuem lendo os exercícios certos.
+  const LEGACY_ORDER = [['squat', 'bridge', 'hip-abduction', 'calf', 'march'], ['pushup', 'row', 'lateral-raise', 'curl']];
+  const ALL_EXERCISES = () => [...workouts.A, ...workouts.B];
+  const knownKeys = () => ALL_EXERCISES().flatMap(e => Array.from({length: e.series}, (_, i) => `${e.id}:${i}`));
+  // Sessão em andamento: séries do plano atual do dia, mais as já marcadas de exercícios que mudaram de dia
+  // (v4.25). Essas ficam guardadas, mas não contam nem entram no registro do dia.
   function normalizeSets(value, day, legacy = false) {
     const input = object(value) ? value : {};
     const result = {};
-    list(day).forEach((e, index) => {
-      for (let s = 0; s < e.series; s++) {
-        result[`${e.id}:${s}`] = input[legacy ? `${index}-${s}` : `${e.id}:${s}`] === true;
-      }
-    });
+    if (legacy) {
+      const legacyKey = {};
+      if (day < 4) LEGACY_ORDER[day % 2].forEach((id, index) => { for (let s = 0; s < 2; s++) legacyKey[`${id}:${s}`] = `${index}-${s}`; });
+      for (const key of validSetKeys(day)) result[key] = input[legacyKey[key]] === true;
+      for (const [key, old] of Object.entries(legacyKey)) if (!(key in result) && input[old] === true) result[key] = true;
+      return result;
+    }
+    for (const key of validSetKeys(day)) result[key] = input[key] === true;
+    for (const key of knownKeys()) if (!(key in result) && Object.prototype.hasOwnProperty.call(input, key) && input[key] === true) result[key] = true;
     return result;
   }
+  // Medidas de uma sessão: as do plano do dia e as já anotadas em exercícios que mudaram de dia.
+  const sessionMeasureKeys = (value, day) => [...new Set([...validSetKeys(day), ...knownKeys().filter(k => object(value) && Object.prototype.hasOwnProperty.call(value, k))])];
   // v4.24 · Registro concluído guarda só as séries do plano daquele dia: exercício incluído depois não entra
   // em registro antigo (não aparece como "não feito" no histórico, no resumo nem no CSV).
+  // v4.25: o registro guarda os exercícios do treino daquele dia, mesmo que depois mudem de dia no plano.
+  const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   function normalizeLogSets(value, day) {
     const result = {};
-    for (const key of validSetKeys(day)) if (Object.prototype.hasOwnProperty.call(value, key)) result[key] = value[key] === true;
+    for (const e of ALL_EXERCISES()) for (let s = 0; s < e.series; s++) {
+      const key = `${e.id}:${s}`;
+      if (has(value, key)) result[key] = value[key] === true;
+    }
     return result;
   }
-  // Exercícios que existiam no registro (todos, para a sessão em andamento).
-  const logExercises = log => list(log.day).filter(e => !log.sets || Object.prototype.hasOwnProperty.call(log.sets, `${e.id}:0`));
+  // Exercícios que existiam no registro. Sem séries guardadas, os do plano atual daquele dia.
+  const logExercises = log => !log.sets ? list(log.day) : ALL_EXERCISES().filter(e => has(log.sets, `${e.id}:0`));
   const logSetTotal = log => logExercises(log).reduce((n, e) => n + e.series, 0);
+  const logSetCount = log => !log.sets ? 0 : logExercises(log).reduce((n, e) => n + Array.from({length: e.series}, (_, i) => log.sets[`${e.id}:${i}`] === true).filter(Boolean).length, 0);
   // v4.18 · Marcação opcional da série, escolhida pelo usuário. Só descreve; não muda a contagem nem o plano.
   const SET_TAGS = {'mais-leve': 'Fiz mais leve', 'parei-antes': 'Parei antes do fim', dor: 'Senti dor'};
   const setTag = value => Object.prototype.hasOwnProperty.call(SET_TAGS, value) ? value : '';
-  function measurements(value, day) {
+  function measurements(value, day, keys = validSetKeys(day)) {
     const result = {};
-    for (const key of validSetKeys(day)) {
+    for (const key of keys) {
       const m = object(value) && object(value[key]) ? value[key] : {};
       result[key] = {reps: Number.isInteger(m.reps) && m.reps >= 0 && m.reps <= 500 ? m.reps : null,
         resistance: typeof m.resistance === 'string' ? m.resistance.slice(0, 80) : ''};
@@ -67,8 +86,8 @@
     return [c.pain !== null && `dor antes ${c.pain}/10`, c.painAfter !== null && `dor depois ${c.painAfter}/10`,
       c.sleep && `sono ${c.sleep}`, c.energy && `disposição ${c.energy}`].filter(Boolean).join(' · ');
   }
-  function extras(value, day) {
-    const result = {measurements: measurements(value.measurements, day), effort: effort(value.effort), duration: duration(value.duration)};
+  function extras(value, day, keys) {
+    const result = {measurements: measurements(value.measurements, day, keys), effort: effort(value.effort), duration: duration(value.duration)};
     const c = checkin(value.checkin);
     if (c) result.checkin = c;
     return result;
@@ -109,7 +128,7 @@
   function exerciseSeries(state, exerciseId) {
     const points = [];
     for (const log of Array.isArray(state.logs) ? state.logs : []) {
-      if (!(log.day < 4) || !log.sets || !log.measurements || !list(log.day).some(e => e.id === exerciseId)) continue;
+      if (!(log.day < 4) || !log.sets || !log.measurements || !logExercises(log).some(e => e.id === exerciseId)) continue;
       const entries = Object.entries(log.measurements).filter(([key]) => key.startsWith(`${exerciseId}:`)).map(([, m]) => m);
       const reps = entries.map(m => m && m.reps).filter(Number.isInteger);
       if (!reps.length) continue;
@@ -131,7 +150,7 @@
   // Exercício feito um lado de cada vez ("por braço", "por lado", "por perna"): devolve a palavra, ou '' se não for.
   function sideWord(reps) { return /por (braço|lado|perna)/.exec(String(reps))?.[1] || ''; }
   function exercisesWithData(state) {
-    return [...workouts.A, ...workouts.B].map(e => ({id: e.id, name: e.name, points: exerciseSeries(state, e.id).length})).filter(e => e.points);
+    return ALL_EXERCISES().map(e => ({id: e.id, name: e.name, points: exerciseSeries(state, e.id).length})).filter(e => e.points);
   }
   // v4.13 · Backup em texto (o mesmo do download e do "Enviar backup") e lembretes no Calendário (.ics).
   function backupText(state, nowIso) {
@@ -175,7 +194,7 @@
       'BEGIN:VEVENT', `UID:nsr-treino-forca-${local(start)}@no-seu-ritmo`, `DTSTAMP:${utc(now)}`,
       `DTSTART:${local(start)}`, `DTEND:${local(end)}`, `RRULE:FREQ=WEEKLY;BYDAY=${ICS_DAYS.join(',')}`,
       `SUMMARY:${icsText('Treino de força · No Seu Ritmo')}`,
-      `DESCRIPTION:${icsText('Abra o No Seu Ritmo e toque em Começar treino. 40–50 min com pausas, no seu ritmo.\nInterrompa com tontura, dor no peito ou falta de ar.')}`,
+      `DESCRIPTION:${icsText('Abra o No Seu Ritmo e toque em Começar treino. Segunda e quarta: peito (35–45 min). Terça e quinta: pernas, costas e braços (55–65 min). Com pausas, no seu ritmo.\nInterrompa com tontura, dor no peito ou falta de ar.')}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText('Hora do treino de força')}`, 'TRIGGER:PT0M', 'END:VALARM',
       'END:VEVENT', 'END:VCALENDAR'];
     return lines.map(icsFold).join('\r\n') + '\r\n';
@@ -202,7 +221,7 @@
       if (!position || !object(value)) { issues.push('Sessão inválida preservada apenas na cópia original.'); continue; }
       if (!object(value.sets) || typeof value.note !== 'string') issues.push('Campos de sessão recuperados.');
       cycles.add(position.cycle);
-      state.sessions[key] = {sets: normalizeSets(value.sets, position.day, legacy), note: typeof value.note === 'string' ? value.note : '', ...extras(value, position.day)};
+      state.sessions[key] = {sets: normalizeSets(value.sets, position.day, legacy), note: typeof value.note === 'string' ? value.note : '', ...extras(value, position.day, sessionMeasureKeys(value.measurements, position.day))};
     }
     if (!Array.isArray(input.logs)) issues.push('Histórico ausente ou inválido.');
     for (const log of Array.isArray(input.logs) ? input.logs : []) {
@@ -214,11 +233,13 @@
       cycles.add(position.cycle);
       const date = typeof log.date === 'string' && Number.isFinite(Date.parse(log.date)) ? log.date : null;
       if (!date && (legacy || log.date !== null)) issues.push('Registro sem data válida.');
+      // A versão anterior não guardava séries no momento da conclusão.
+      const sets = legacy || !object(log.sets) ? null : normalizeLogSets(log.sets, position.day);
+      // Medidas do registro: as das séries guardadas; sem séries, as do plano do dia e as de qualquer exercício anotado.
+      const keys = sets ? Object.keys(sets) : sessionMeasureKeys(log.measurements, position.day);
       state.logs.push({key, ...position, date,
         note: typeof log.note === 'string' ? log.note : '',
-        // A versão anterior não guardava séries no momento da conclusão.
-        sets: legacy || !object(log.sets) ? null : normalizeLogSets(log.sets, position.day),
-        legacy: legacy || log.legacy === true, ...extras(log, position.day)});
+        sets, legacy: legacy || log.legacy === true, ...extras(log, position.day, keys)});
     }
     state.cycles = [...cycles].sort((a, b) => a - b);
     const sel = object(input.selection) ? input.selection : {};
@@ -253,8 +274,10 @@
     const {cycle, week, day} = state.selection;
     const key = sessionKey(cycle, week, day), current = session(state);
     if (state.logs.some(l => l.key === key) || count(current.sets, day) !== validSetKeys(day).length) return false;
+    // O registro guarda só as séries do treino daquele dia.
+    const sets = Object.fromEntries(validSetKeys(day).map(k => [k, current.sets[k] === true]));
     state.logs.push({key, cycle, week, day, date: now, note: current.note,
-      sets: {...current.sets}, legacy: false, ...extras(current, day)});
+      sets, legacy: false, ...extras(current, day)});
     return true;
   }
   function newCycle(state) {
@@ -398,5 +421,5 @@
     resume(now = Date.now()) { this.end = now + this.remaining * 1000; this.running = this.remaining > 0; }
     repeat(now = Date.now()) { this.start(this.duration, this.label, now); }
   }
-  return {backupText, backupFilename, validTime, firstTrainingStart, calendarIcs, icsFold, dayKind, weekSummary, exerciseSeries, exerciseBest, spokenTarget, sideWord, exercisesWithData, needsWelcome, repTarget, lastMeasurement, DAY_NAMES, formatDate, reportLogs, buildReport, reportCsv, csvCell, cleanName, displayName, NAME_MAX, cleanTip, setTip, TIP_MAX, backupReminder, BACKUP_DAYS, BACKUP_LOGS, returnGap, RETURN_DAYS, RETURN_LONG_DAYS, measurements, SET_TAGS, setTag, effort, checkin, checkinText, SLEEP, ENERGY, TEXT_SIZES, object, list, sessionKey, parseKey, validSetKeys, logExercises, logSetTotal, normalize, emptyState, session, count, complete, newCycle, parseBackup, Timer};
+  return {backupText, backupFilename, validTime, firstTrainingStart, calendarIcs, icsFold, dayKind, weekSummary, exerciseSeries, exerciseBest, spokenTarget, sideWord, exercisesWithData, needsWelcome, repTarget, lastMeasurement, DAY_NAMES, formatDate, reportLogs, buildReport, reportCsv, csvCell, cleanName, displayName, NAME_MAX, cleanTip, setTip, TIP_MAX, backupReminder, BACKUP_DAYS, BACKUP_LOGS, returnGap, RETURN_DAYS, RETURN_LONG_DAYS, measurements, SET_TAGS, setTag, effort, checkin, checkinText, SLEEP, ENERGY, TEXT_SIZES, object, list, sessionKey, parseKey, validSetKeys, logExercises, logSetTotal, logSetCount, normalize, emptyState, session, count, complete, newCycle, parseBackup, Timer};
 });

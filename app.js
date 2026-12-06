@@ -136,7 +136,7 @@ export function renderHistory() {
     meta.className = 'hi-meta';
     const total = log.sets ? C.logSetTotal(log) : 0;
     const parts = [`Ciclo ${log.cycle} · semana ${log.week}`];
-    if (log.day < 4) parts.push(log.sets === null ? 'séries não guardadas' : `${C.count(log.sets, log.day)}/${total} séries`);
+    if (log.day < 4) parts.push(log.sets === null ? 'séries não guardadas' : `${C.logSetCount(log)}/${total} séries`);
     if (Number.isInteger(log.duration)) parts.push(`${Math.max(1, Math.round(log.duration / 60))} min de treino`);
     meta.textContent = parts.join(' · ');
     summary.append(title, meta);
@@ -162,7 +162,7 @@ export function renderHistory() {
       notify('Registro desfeito. A sessão continua disponível.');
     });
     const performance = document.createElement('p'); performance.className = 'small';
-    performance.textContent = C.list(log.day).flatMap(e => Array.from({length:e.series}, (_,i) => {
+    performance.textContent = C.logExercises(log).flatMap(e => Array.from({length:e.series}, (_,i) => {
       const m = log.measurements?.[`${e.id}:${i}`];
       return m && (m.reps !== null || m.resistance) ? `${e.name}, S${i+1}: ${m.reps ?? '—'} reps · ${m.resistance || 'sem resistência anotada'}` : '';
     })).filter(Boolean).join(' | ') + (log.effort ? ` · Esforço: ${log.effort}` : '');

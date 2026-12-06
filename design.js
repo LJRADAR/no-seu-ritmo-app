@@ -71,10 +71,15 @@ export function renderDesign() {
     $('#subtitle').textContent = p.subtitle;
     $('#recovery-panel').innerHTML = `<div class="recovery-mark" aria-hidden="true">${day===6?'☼':'◯'}</div><h2>${day===6?'Uma pausa faz parte.':'Mais leve, por escolha.'}</h2><p>${p.text}</p>${p.seconds?`<div class="backup-actions"><button data-timer="${p.seconds}" data-label="Movimento leve">Cronometrar 10 min</button><button data-video="march">Ver marcha em casa</button></div>`:''}<p class="small">Registrar este dia não adiciona um treino de força às suas metas.</p>`;
   } else {
-    $('#title').textContent = day % 2 ? 'Força e controle' : 'Pernas e controle';
+    $('#title').textContent = day % 2 ? 'Pernas, costas e braços' : 'Peito e controle';
     const when = day === (now.getDay() + 6) % 7 ? 'HOJE' : DAYS[day].toUpperCase();
     $('#type').textContent = `${when} · TREINO ${day % 2 ? 'B' : 'A'}`;
-    $('#subtitle').textContent = `${currentList().length} exercícios · ${C.validSetKeys(day).length} séries · 40–50 min`;
+    // v4.25 · Estimativa aproximada: 20 min de aquecimento, caminhada e desaceleração, mais cerca de 2 min por série
+    // (execução e descanso). Arredondada em faixas de 10 min; não é meta.
+    const sets = C.validSetKeys(day).length, low = Math.floor((20 + sets * 2) / 5) * 5, setsLow = Math.floor(sets * 2 / 5) * 5;
+    $('#subtitle').textContent = `${currentList().length} exercícios · ${sets} séries · ${low}–${low + 10} min`;
+    $('#plan-minutes').textContent = `${low}–${low + 10} MIN`;
+    $('#sets-minutes').textContent = `${setsLow}–${setsLow + 10}`;
   }
 }
 

@@ -2,7 +2,7 @@
 // Service worker (v4.6): guarda os arquivos do próprio app para abrir sem internet.
 // Vídeos, miniaturas e qualquer endereço de outro site NÃO são interceptados nem guardados.
 // Ao publicar uma versão nova, atualize VERSION (um teste confere que é igual ao package.json).
-const VERSION = '4.24.0';
+const VERSION = '4.25.0';
 const CACHE = `nsr-${VERSION}`;
 const PRECACHE = [
   './',

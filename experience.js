@@ -6,7 +6,7 @@ import {notify} from './notices.js';
 
 // Recursos de experiência; o plano e os identificadores de séries são preservados.
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-export const equipment = id => ['curl', 'lateral-raise'].includes(id) ? 'band' : id === 'row' ? 'weight' : 'body';
+export const equipment = id => ['curl', 'lateral-raise', 'band-crossover'].includes(id) ? 'band' : ['row', 'dumbbell-press', 'dumbbell-fly'].includes(id) ? 'weight' : 'body';
 const equipmentName = {
   body: 'Peso corporal / apoio',
   weight: 'Halter / mochila',
@@ -160,7 +160,7 @@ export function renderDashboard() {
   renderEvolution();
   const total = state.logs.filter(l => l.day < 4).length,
     cycles = state.cycles.filter(c => state.logs.filter(l => l.cycle === c && l.day < 4).length === 8).length;
-  const sets = state.logs.reduce((n, l) => n + (l.sets ? C.count(l.sets, l.day) : 0), 0);
+  const sets = state.logs.reduce((n, l) => n + C.logSetCount(l), 0);
   const goals = [
     [1, 'Primeiro passo'],
     [4, 'Quatro treinos'],
