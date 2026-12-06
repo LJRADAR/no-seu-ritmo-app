@@ -69,7 +69,7 @@ export function currentKey() {
   return C.sessionKey(cycle, week, day);
 }
 export function currentLog() { return state.logs.find(log => log.key === currentKey()); }
-export function currentList() { return C.list(state.selection.day); }
+export function currentList() { return C.list(state.selection.day, state.selection.week); }
 export function download(text, filename, type = 'application/json') {
   const blob = new Blob([text], {type});
   const url = URL.createObjectURL(blob);

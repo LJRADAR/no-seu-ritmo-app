@@ -15,7 +15,7 @@ const equipmentName = {
 
 export function renderExperience() {
   const current = C.session(state);
-  current.measurements ||= C.measurements({}, state.selection.day);
+  current.measurements ||= C.measurements({}, state.selection.day, C.validSetKeys(state.selection.day, state.selection.week));
   $('#effort').value = current.effort || '';
   // v4.20 · Como estou hoje.
   const checkin = current.checkin || {};
@@ -141,16 +141,17 @@ function renderJourney() {
   const {
     cycle,
     week
-  } = state.selection, done = state.logs.filter(l => l.cycle === cycle && l.week === week && l.day < 4).length;
+  } = state.selection, done = state.logs.filter(l => l.cycle === cycle && l.week === week && !C.isRecoveryLog(l)).length;
   // Desde a v4.9 a semana aparece nos botões dos dias; o bloco só existe se o HTML o tiver.
   if (!$('#journey')) return;
-  $('#journey').innerHTML = `<div class="journey-head"><span>SEU COMPROMISSO DA SEMANA</span><strong>${done} de 4 treinos</strong></div><progress max="4" value="${done}" aria-label="Treinos registrados nesta semana do ciclo"></progress><p>4 dias de força · 3 dias de recuperação · ${week===1?'Adaptação':'Consistência'} · Recuperar também é evoluir.</p>`;
+  $('#journey').innerHTML = `<div class="journey-head"><span>SEU COMPROMISSO DA SEMANA</span><strong>${done} de 5 treinos</strong></div><progress max="5" value="${done}" aria-label="Treinos registrados nesta semana do ciclo"></progress><p>5 dias de força · 2 dias de descanso · ${week===1?'Adaptação':'Consistência'} · Recuperar também é evoluir.</p>`;
 }
 
 // O antigo modo guiado (v4) foi substituído pelo modo treino em tela cheia (workout.js, v4.10).
 
 export function afterSet(key, done) {
-  const remaining = C.validSetKeys(state.selection.day).length - C.count(C.session(state).sets, state.selection.day);
+  const {day, week} = state.selection;
+  const remaining = C.validSetKeys(day, week).length - C.count(C.session(state).sets, day, week);
   $('#set-feedback').textContent = remaining ? `${remaining} séries restantes. Respeite seu descanso.` : 'Séries marcadas. Faça o cardio no seu ritmo e registre como foi.';
   if (done && state.preferences.autoRest && remaining) startTimer(state.preferences.rest, 'Descanso');
 }
@@ -158,8 +159,13 @@ export function afterSet(key, done) {
 export function renderDashboard() {
   renderJourney();
   renderEvolution();
-  const total = state.logs.filter(l => l.day < 4).length,
-    cycles = state.cycles.filter(c => state.logs.filter(l => l.cycle === c && l.day < 4).length === 8).length;
+  // v4.26: ciclo completo = todos os treinos de força das duas semanas. Ciclos antigos (força de segunda a
+  // quinta, sem treino na sexta) continuam completos com 8.
+  const strength = state.logs.filter(l => !C.isRecoveryLog(l)), total = strength.length,
+    cycles = state.cycles.filter(c => {
+      const own = strength.filter(l => l.cycle === c);
+      return own.length >= (own.some(l => l.day === 4) ? 10 : 8);
+    }).length;
   const sets = state.logs.reduce((n, l) => n + C.logSetCount(l), 0);
   const goals = [
     [1, 'Primeiro passo'],

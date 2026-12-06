@@ -6,7 +6,7 @@ import {renderBackupReminder} from './protect.js';
 // v4.13 · Rotina e segurança dos dados:
 // - "Enviar backup" usa o menu Compartilhar do aparelho (navigator.share com arquivo), quando disponível.
 //   Continua existindo "Exportar backup" (download), que funciona em qualquer navegador.
-// - "Adicionar treinos ao Calendário" gera um .ics de segunda a quinta; quem avisa é o Calendário do aparelho.
+// - "Adicionar treinos ao Calendário" gera um .ics de segunda a sexta; quem avisa é o Calendário do aparelho.
 function backupFile(now) {
   return new File([C.backupText(state, now)], C.backupFilename(now), {type: 'application/json'});
 }
@@ -48,7 +48,7 @@ export function init() {
       return;
     }
     download(C.calendarIcs(time), 'no-seu-ritmo-treinos.ics', 'text/calendar');
-    notify(`Arquivo do Calendário preparado: segunda a quinta, às ${time}. Abra o arquivo e confirme para adicionar.`);
+    notify(`Arquivo do Calendário preparado: segunda a sexta, às ${time}. Abra o arquivo e confirme para adicionar.`);
   };
   paintShareBackup();
 }

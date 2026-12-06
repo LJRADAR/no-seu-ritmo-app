@@ -30,7 +30,7 @@ function wkButton(text, className, onClick, attrs = {}) {
 }
 function wkSession() {
   const session = C.session(state);
-  session.measurements ||= C.measurements({}, state.selection.day);
+  session.measurements ||= C.measurements({}, state.selection.day, C.validSetKeys(state.selection.day, state.selection.week));
   return session;
 }
 function wkPositions() {
@@ -317,9 +317,9 @@ function wkComparisons() {
 }
 
 function wkRenderDone() {
-  const session = wkSession(), day = state.selection.day;
-  const total = C.validSetKeys(day).length, count = C.count(session.sets, day);
-  const reps = C.validSetKeys(day).reduce((sum, key) => sum + (session.sets[key] === true && Number.isInteger(session.measurements[key]?.reps) ? session.measurements[key].reps : 0), 0);
+  const session = wkSession(), {day, week} = state.selection;
+  const total = C.validSetKeys(day, week).length, count = C.count(session.sets, day, week);
+  const reps = C.validSetKeys(day, week).reduce((sum, key) => sum + (session.sets[key] === true && Number.isInteger(session.measurements[key]?.reps) ? session.measurements[key].reps : 0), 0);
   const minutes = Math.round(((session.duration || 0) + (wk.startedAt ? (Date.now() - wk.startedAt) / 1000 : 0)) / 60);
   const registered = !!currentLog();
   const complete = count === total;
@@ -407,7 +407,7 @@ const CHECKIN_PAIN_TEXT = 'Anotado. Se a dor for forte ou não passar, não trei
 const checkinSkipped = new Set();
 function wkAskCheckin() {
   const session = wkSession();
-  return state.preferences.askCheckin && !session.checkin && C.count(session.sets, state.selection.day) === 0 && !checkinSkipped.has(currentKey());
+  return state.preferences.askCheckin && !session.checkin && C.count(session.sets, state.selection.day, state.selection.week) === 0 && !checkinSkipped.has(currentKey());
 }
 function wkPainSelect(id, label, value, onChange) {
   const wrap = wkEl('label', null, 'wk-resistance');

@@ -3,7 +3,7 @@ import {C, state} from './store.js';
 
 // v4.12 · Evolução com gráficos: semana em barras e um gráfico por exercício.
 // Os gráficos só mostram o que foi anotado. Não sugerem carga nem mudam o plano.
-const EVO_KIND = {A: 'Treino A', B: 'Treino B', leve: 'recuperação leve', pausa: 'pausa'};
+const EVO_KIND = {A: 'Treino A', B: 'Treino B', pausa: 'descanso'};
 let evoExercise = null;
 
 function evoEl(tag, className, text) {
@@ -33,15 +33,17 @@ function renderWeekCard() {
   const bars = evoEl('ol', 'evo-bars');
   bars.setAttribute('aria-label', 'Dias da semana selecionada');
   for (const day of summary.days) {
-    const item = evoEl('li', `evo-day ${day.strength ? 'strength' : day.kind === 'leve' ? 'light' : 'rest'}${day.done ? ' done' : ''}`);
+    // Sexta registrada quando era dia leve (antes da v4.26) aparece como recuperação.
+    const oldLight = day.strength && day.done && !day.strengthDone;
+    const item = evoEl('li', `evo-day ${oldLight ? 'light' : day.strength ? 'strength' : 'rest'}${day.done ? ' done' : ''}`);
     const bar = evoEl('span', 'evo-bar');
     bar.setAttribute('aria-hidden', 'true');
     const label = evoEl('span', 'evo-label', day.name.slice(0, 3));
     label.setAttribute('aria-hidden', 'true');
-    item.append(bar, label, evoEl('span', 'sr-only', `${day.name}, ${EVO_KIND[day.kind]}, ${day.done ? 'registrado' : 'sem registro'}`));
+    item.append(bar, label, evoEl('span', 'sr-only', `${day.name}, ${oldLight ? 'recuperação' : EVO_KIND[day.kind]}, ${day.done ? 'registrado' : 'sem registro'}`));
     bars.append(item);
   }
-  card.append(head, bars, evoEl('p', 'small', 'Treinos de força em verde-limão. Dias leves e a pausa contam como recuperação.'));
+  card.append(head, bars, evoEl('p', 'small', 'Treinos de força em verde-limão. Sábado e domingo são de descanso.'));
   return card;
 }
 

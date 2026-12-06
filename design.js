@@ -2,18 +2,13 @@ import {$, DAYS} from './dom.js';
 import {C, currentList, save, state} from './store.js';
 import {selectDay} from './app.js';
 
+// v4.26 · Sábado e domingo: descanso (força de segunda a sexta).
 const RECOVERY_DAYS = {
-  4: {
-    title: 'Movimento leve',
-    subtitle: 'Sexta · recuperação ativa · opcional',
-    text: 'Hoje é um dia leve. Se estiver bem, faça uma caminhada tranquila ou marcha por 5–10 minutos. Repita apenas se estiver confortável, até 20 minutos. Sem séries de força.',
-    seconds: 600
-  },
   5: {
     title: 'Um tempo para você',
-    subtitle: 'Sábado · caminhada leve · opcional',
-    text: 'Caminhe em ritmo confortável. Comece com 10 minutos; se já tolera bem, pode dividir até 20–30 minutos em blocos. Se estiver cansado, escolha descansar.',
-    seconds: 600
+    subtitle: 'Sábado · descanso · sem meta de minutos',
+    text: 'Hoje é dia de descanso. Se tiver vontade, uma caminhada leve e curta também vale; se estiver cansado, descanse. Sem séries de força.',
+    seconds: 0
   },
   6: {
     title: 'Recuperar também conta',
@@ -58,7 +53,7 @@ export function renderDesign() {
   $('#today-date').textContent = dateLabel.charAt(0).toLocaleUpperCase('pt-BR') + dateLabel.slice(1);
   renderTodayNotice(now);
   $('#selection-label').textContent = `Ciclo ${cycle} · Semana ${week}`;
-  const recovery = day >= 4;
+  const recovery = day >= C.STRENGTH_DAYS;
   $('.notelabel').textContent = recovery ? 'Como foi seu dia?' : 'Como foi o treino?';
   $('#notes').placeholder = recovery ? 'Ex.: descansei, caminhada confortável, como me senti.' : 'Ex.: 8 flexões, resistência usada, como me senti.';
   $('#strength-content').hidden = recovery;
@@ -69,14 +64,15 @@ export function renderDesign() {
     $('#type').textContent = day === (now.getDay() + 6) % 7 ? 'HOJE · RECUPERAÇÃO' : 'RECUPERAÇÃO';
     $('#title').textContent = p.title;
     $('#subtitle').textContent = p.subtitle;
-    $('#recovery-panel').innerHTML = `<div class="recovery-mark" aria-hidden="true">${day===6?'☼':'◯'}</div><h2>${day===6?'Uma pausa faz parte.':'Mais leve, por escolha.'}</h2><p>${p.text}</p>${p.seconds?`<div class="backup-actions"><button data-timer="${p.seconds}" data-label="Movimento leve">Cronometrar 10 min</button><button data-video="march">Ver marcha em casa</button></div>`:''}<p class="small">Registrar este dia não adiciona um treino de força às suas metas.</p>`;
+    $('#recovery-panel').innerHTML = `<div class="recovery-mark" aria-hidden="true">${day===6?'☼':'◯'}</div><h2>${day===6?'Uma pausa faz parte.':'Descansar também é treino.'}</h2><p>${p.text}</p>${p.seconds?`<div class="backup-actions"><button data-timer="${p.seconds}" data-label="Movimento leve">Cronometrar 10 min</button><button data-video="march">Ver marcha em casa</button></div>`:''}<p class="small">Registrar este dia não adiciona um treino de força às suas metas.</p>`;
   } else {
-    $('#title').textContent = day % 2 ? 'Pernas, costas e braços' : 'Peito e controle';
+    const letter = C.letter(day, week);
+    $('#title').textContent = letter === 'B' ? 'Pernas, costas e braços' : 'Peito e controle';
     const when = day === (now.getDay() + 6) % 7 ? 'HOJE' : DAYS[day].toUpperCase();
-    $('#type').textContent = `${when} · TREINO ${day % 2 ? 'B' : 'A'}`;
+    $('#type').textContent = `${when} · TREINO ${letter}`;
     // v4.25 · Estimativa aproximada: 20 min de aquecimento, caminhada e desaceleração, mais cerca de 2 min por série
     // (execução e descanso). Arredondada em faixas de 10 min; não é meta.
-    const sets = C.validSetKeys(day).length, low = Math.floor((20 + sets * 2) / 5) * 5, setsLow = Math.floor(sets * 2 / 5) * 5;
+    const sets = C.validSetKeys(day, week).length, low = Math.floor((20 + sets * 2) / 5) * 5, setsLow = Math.floor(sets * 2 / 5) * 5;
     $('#subtitle').textContent = `${currentList().length} exercícios · ${sets} séries · ${low}–${low + 10} min`;
     $('#plan-minutes').textContent = `${low}–${low + 10} MIN`;
     $('#sets-minutes').textContent = `${setsLow}–${setsLow + 10}`;

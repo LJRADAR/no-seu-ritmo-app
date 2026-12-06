@@ -23,7 +23,7 @@ function seriesText(series) {
 }
 
 function sessionLabel(session) {
-  const kind = session.recovery ? 'recuperação' : `Treino ${session.day % 2 ? 'B' : 'A'}`;
+  const kind = session.recovery ? 'recuperação' : `Treino ${session.letter}`;
   return `${C.formatDate(session.date)} · ${C.DAY_NAMES[session.day]} (${kind}) · ciclo ${session.cycle}, semana ${session.week}`;
 }
 
@@ -37,7 +37,7 @@ function renderReport(period = $('#report-period').value, now = new Date()) {
   root.append(el('p', `${name ? `${name} · ` : ''}${REPORT_PERIODS[period] || REPORT_PERIODS.all}${period === 'cycle' ? ` (ciclo ${state.selection.cycle})` : ''} · gerado em ${C.formatDate(now.toISOString())}`, 'report-meta'));
   const disclaimer = el('p', 'Resumo dos registros feitos pela própria pessoa no app, para conversar com o profissional. Não é uma avaliação nem uma prescrição.', 'report-disclaimer');
   root.append(disclaimer);
-  root.append(el('p', 'Plano: Iniciante · Base. 2 séries por exercício; Treino A (segunda e quarta) e B (terça e quinta); sexta a domingo, recuperação. Esforço e resistência são anotações pessoais.', 'small'));
+  root.append(el('p', 'Plano: Iniciante · Base. Força de segunda a sexta, alternando a cada semana o Treino A (peito, 3 séries por exercício, escolha do usuário) e o Treino B (pernas, costas e braços, 2 séries; agachamento búlgaro com 3, orientação do profissional). Sábado e domingo, descanso. Esforço e resistência são anotações pessoais.', 'small'));
 
   const totals = el('ul', undefined, 'report-totals');
   totals.append(el('li', `Treinos de força registrados: ${report.strengthCount}`));

@@ -14,18 +14,19 @@ function renderDays() {
   const {cycle, week, day} = state.selection;
   $('#days').innerHTML = DAYS.map((name, index) => {
     const done = state.logs.some(log => log.key === C.sessionKey(cycle, week, index));
-    const kind = index < 4 ? `Treino ${index % 2 ? 'B' : 'A'}` : index === 6 ? 'Descanso' : 'Movimento leve';
-    const short = index < 4 ? (index % 2 ? 'B' : 'A') : index === 6 ? 'pausa' : 'leve';
+    const letter = C.letter(index, week);
+    const kind = letter ? `Treino ${letter}` : 'Descanso';
+    const short = letter || 'pausa';
     const today = index === (new Date().getDay() + 6) % 7;
-    const classes = [index === day && 'selected', done && 'day-done', index >= 4 && 'rest-day', today && 'today'].filter(Boolean).join(' ');
+    const classes = [index === day && 'selected', done && 'day-done', index >= C.STRENGTH_DAYS && 'rest-day', today && 'today'].filter(Boolean).join(' ');
     // Nome acessível vem do texto (sem aria-label), para coincidir com o que aparece na tela (WCAG 2.5.3).
     return `<button class="${classes}" data-day="${index}" aria-pressed="${index === day}"><b><span aria-hidden="true">${name.slice(0, 3)}</span><span class="sr-only">${name}, ${kind}${today ? ', hoje' : ''}${done ? ', registrado' : ''}</span></b><span aria-hidden="true">${short}${done ? ' ✓' : ''}</span></button>`;
   }).join('');
 }
 function updateCount() {
-  const {day} = state.selection;
-  const total = C.validSetKeys(day).length;
-  const count = C.count(C.session(state).sets, day);
+  const {day, week} = state.selection;
+  const total = C.validSetKeys(day, week).length;
+  const count = C.count(C.session(state).sets, day, week);
   const done = !!currentLog();
   $('#count').textContent = `${count}/${total}`;
   $('#progress').max = total || 1;
@@ -39,7 +40,7 @@ function updateCount() {
     $('#today-ring').hidden = !total;
   }
   $('#complete').disabled = done || count !== total;
-  $('#complete').textContent = done ? 'Dia registrado ✓' : day >= 4 ? 'Registrar meu dia' : count === total ? 'Registrar treino concluído' : 'Conclua as séries para registrar';
+  $('#complete').textContent = done ? 'Dia registrado ✓' : day >= C.STRENGTH_DAYS ? 'Registrar meu dia' : count === total ? 'Registrar treino concluído' : 'Conclua as séries para registrar';
   $('#snapshot-note').hidden = !done;
   // Registros novos ou desfeitos mudam o lembrete de backup.
   renderBackupReminder();
@@ -131,12 +132,12 @@ export function renderHistory() {
     const when = log.date ? new Date(log.date) : null;
     const valid = when && Number.isFinite(when.getTime());
     const shortDay = valid ? when.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}) : 'sem data';
-    title.textContent = `${DAYS[log.day]}, ${shortDay} · ${log.day >= 4 ? 'Recuperação' : `Treino ${log.day % 2 ? 'B' : 'A'}`}`;
+    title.textContent = `${DAYS[log.day]}, ${shortDay} · ${C.isRecoveryLog(log) ? 'Recuperação' : `Treino ${C.logLetter(log)}`}`;
     const meta = document.createElement('span');
     meta.className = 'hi-meta';
     const total = log.sets ? C.logSetTotal(log) : 0;
     const parts = [`Ciclo ${log.cycle} · semana ${log.week}`];
-    if (log.day < 4) parts.push(log.sets === null ? 'séries não guardadas' : `${C.logSetCount(log)}/${total} séries`);
+    if (!C.isRecoveryLog(log)) parts.push(log.sets === null ? 'séries não guardadas' : `${C.logSetCount(log)}/${total} séries`);
     if (Number.isInteger(log.duration)) parts.push(`${Math.max(1, Math.round(log.duration / 60))} min de treino`);
     meta.textContent = parts.join(' · ');
     summary.append(title, meta);
@@ -150,7 +151,7 @@ export function renderHistory() {
     text.textContent = `${valid ? when.toLocaleString('pt-BR') : 'Data não disponível'}\n${log.note || 'Sem anotação no momento do registro.'}`;
     const details = document.createElement('p');
     details.className = 'small';
-    details.textContent = log.day >= 4 ? 'Dia de recuperação. Não conta como treino de força.' : log.sets === null
+    details.textContent = C.isRecoveryLog(log) ? 'Dia de recuperação. Não conta como treino de força.' : log.sets === null
       ? 'Registro anterior à atualização: as séries não foram guardadas naquela versão.'
       : C.logExercises(log).map(e => `${e.name}: ${Array.from({length: e.series}, (_, i) => log.sets[`${e.id}:${i}`] === true).filter(Boolean).length}/${e.series}`).join(' · ');
     const button = document.createElement('button');
@@ -215,7 +216,7 @@ export function init() {
     }
     if (button.dataset.set) {
       const key = button.dataset.set, current = C.session(state);
-      if (!C.validSetKeys(state.selection.day).includes(key)) return;
+      if (!C.validSetKeys(state.selection.day, state.selection.week).includes(key)) return;
       current.sets[key] = !current.sets[key];
       button.classList.toggle('done', current.sets[key]);
       button.setAttribute('aria-pressed', String(current.sets[key]));
