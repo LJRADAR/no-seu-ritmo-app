@@ -14,7 +14,7 @@ const RESISTANCE_SUGGESTIONS = {
   weight: ['halter 10 kg', 'mochila leve'],
   body: ['peso corporal']
 };
-const wk = {open: false, index: 0, set: 0, screen: 'set', startedAt: 0, restTimer: null, restInterval: null, reps: 0, resistance: '', tag: '', spokenKey: '', side: 1};
+const wk = {hold: null, holdInterval: null, open: false, index: 0, set: 0, screen: 'set', startedAt: 0, restTimer: null, restInterval: null, reps: 0, resistance: '', tag: '', spokenKey: '', side: 1};
 
 function wkEl(tag, text, className, attrs = {}) {
   const node = document.createElement(tag);
@@ -166,7 +166,7 @@ function wkRenderSet() {
   how.append(wkEl('summary', 'ⓘ Como fazer'), wkEl('p', exercise.instruction));
   body.append(how);
   if (last) {
-    const parts = [last.reps !== null && `${last.reps} reps`, last.resistance].filter(Boolean).join(' · ');
+    const parts = [last.reps !== null && `${last.reps} ${exercise.seconds ? 's' : 'reps'}`, last.resistance].filter(Boolean).join(' · ');
     body.append(wkEl('p', `↺ Última vez: ${parts}`, 'wk-chip'));
   }
   body.append(wkTip(exercise));
@@ -175,14 +175,18 @@ function wkRenderSet() {
   label.append(wkEl('strong', `Série ${wk.set + 1} de ${exercise.series}`), wkEl('span', /por (braço|lado)/.exec(exercise.reps)?.[0] || ''));
   body.append(label);
 
-  const stepper = wkEl('div', null, 'wk-stepper', {role: 'group', 'aria-label': 'Repetições'});
+  // v4.28 · Exercício por tempo (prancha): o contador anota segundos, de 5 em 5, e há um cronômetro da sustentação.
+  const timed = Boolean(exercise.seconds), stepSize = timed ? 5 : 1;
+  const stepper = wkEl('div', null, 'wk-stepper', {role: 'group', 'aria-label': timed ? 'Segundos' : 'Repetições'});
   const value = wkEl('output', String(wk.reps), 'wk-value', {'aria-live': 'polite', id: 'wk-reps'});
-  const change = delta => { wk.reps = Math.max(0, Math.min(500, wk.reps + delta)); value.textContent = String(wk.reps); };
+  const hold = timed ? wkHoldButton(exercise) : null;
+  const change = delta => { wk.reps = Math.max(0, Math.min(500, wk.reps + delta)); value.textContent = String(wk.reps); hold?.repaint(); };
   const middle = wkEl('div');
-  middle.append(value, wkEl('span', 'repetições'));
-  stepper.append(wkButton('−', 'wk-step-btn', () => change(-1), {'aria-label': 'Uma repetição a menos'}), middle,
-    wkButton('+', 'wk-step-btn', () => change(1), {'aria-label': 'Uma repetição a mais'}));
+  middle.append(value, wkEl('span', timed ? 'segundos' : 'repetições'));
+  stepper.append(wkButton('−', 'wk-step-btn', () => change(-stepSize), {'aria-label': timed ? '5 segundos a menos' : 'Uma repetição a menos'}), middle,
+    wkButton('+', 'wk-step-btn', () => change(stepSize), {'aria-label': timed ? '5 segundos a mais' : 'Uma repetição a mais'}));
   body.append(stepper);
+  if (hold) body.append(hold);
   const side = wkSide(exercise);
   if (side) body.append(side);
 
@@ -206,6 +210,44 @@ function wkRenderSet() {
   const next = wkSequential(1);
   links.append(wkButton(next ? 'Pular série ›' : 'Ir para o fim ›', 'wk-plain', () => (next ? wkGo(next) : wkShowDone())));
   body.append(links);
+}
+
+// v4.28 · Cronômetro da sustentação: conta os segundos do contador e avisa no fim. Não marca a série sozinho.
+function wkStopHold() {
+  clearInterval(wk.holdInterval);
+  wk.holdInterval = null;
+  wk.hold = null;
+}
+function wkHoldButton(exercise) {
+  const button = wkButton('', 'wk-secondary wk-hold', () => {
+    if (wk.hold) { wkStopHold(); paint(); wkAnnounce('Cronômetro parado.'); return; }
+    unlockAudio();
+    wk.hold = new C.Timer();
+    wk.hold.start(Math.max(1, wk.reps), exercise.name);
+    wkAnnounce(`Valendo: ${wk.reps} segundos.`);
+    wk.holdInterval = setInterval(() => {
+      if (!wk.hold) return;
+      const finished = wk.hold.tick();
+      paint();
+      if (finished) {
+        wkStopHold();
+        paint();
+        beep();
+        try { navigator.vibrate?.(200); } catch { /* sem vibração */ }
+        const message = C.sideWord(exercise.reps) ? 'Tempo! Troque de lado ou marque a série.' : 'Tempo! Pode soltar e marcar a série.';
+        wkAnnounce(message);
+        speak(message);
+      }
+    }, 250);
+    paint();
+  }, {id: 'wk-hold'});
+  const paint = () => {
+    button.textContent = wk.hold ? `■ Parar · ${wkFormat(wk.hold.remaining)}` : `▶ Cronometrar ${wk.reps} segundos`;
+    button.setAttribute('aria-pressed', String(Boolean(wk.hold)));
+  };
+  paint();
+  button.repaint = () => { if (!wk.hold) paint(); }; // o texto acompanha o contador
+  return button;
 }
 
 function wkGo(position) {
@@ -240,6 +282,7 @@ function wkStartRest(next) {
   wk.restInterval = setInterval(wkTickRest, 250);
 }
 function wkStopRest() {
+  wkStopHold();
   clearInterval(wk.restInterval);
   wk.restInterval = null;
   wk.restTimer = null;
@@ -319,13 +362,15 @@ function wkComparisons() {
 function wkRenderDone() {
   const session = wkSession(), {day, week} = state.selection;
   const total = C.validSetKeys(day, week).length, count = C.count(session.sets, day, week);
-  const reps = C.validSetKeys(day, week).reduce((sum, key) => sum + (session.sets[key] === true && Number.isInteger(session.measurements[key]?.reps) ? session.measurements[key].reps : 0), 0);
+  // Prancha anota segundos, não repetições: fica fora da soma.
+  const timedIds = new Set(currentList().filter(e => e.seconds).map(e => e.id));
+  const reps = C.validSetKeys(day, week).reduce((sum, key) => sum + (!timedIds.has(key.split(':')[0]) && session.sets[key] === true && Number.isInteger(session.measurements[key]?.reps) ? session.measurements[key].reps : 0), 0);
   const minutes = Math.round(((session.duration || 0) + (wk.startedAt ? (Date.now() - wk.startedAt) / 1000 : 0)) / 60);
   const registered = !!currentLog();
   const complete = count === total;
   const body = $('#wk-body');
   body.replaceChildren();
-  body.append(wkEl('p', `Treino ${day % 2 ? 'B' : 'A'} · ${DAYS[day].toLowerCase()}`, 'eyebrow'));
+  body.append(wkEl('p', `Treino ${C.letter(day, week)} · ${DAYS[day].toLowerCase()}`, 'eyebrow'));
   body.append(wkEl('h2', registered ? 'Treino registrado ✓' : complete ? 'Treino concluído!' : 'Quase lá', 'wk-title wk-big', {id: 'wk-title', tabindex: '-1'}));
   body.append(wkEl('p', complete ? 'Constância é o que muda o jogo.' : total - count === 1 ? 'Falta 1 série para registrar o treino.' : `Faltam ${total - count} séries para registrar o treino.`, 'wk-meta'));
   const stats = wkEl('div', null, 'wk-stats');

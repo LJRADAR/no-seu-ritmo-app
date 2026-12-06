@@ -13,17 +13,18 @@ function el(tag, text, className) {
   return node;
 }
 
-function seriesText(series) {
+function seriesText(series, seconds = false) {
+  if (!series) return '—';
   if (!series.done) return 'não feita';
   const parts = [];
-  if (series.reps !== null) parts.push(`${series.reps} reps`);
+  if (series.reps !== null) parts.push(seconds ? `${series.reps} s` : `${series.reps} reps`);
   if (series.resistance) parts.push(series.resistance);
   if (series.tag) parts.push(C.SET_TAGS[series.tag].toLowerCase());
   return parts.length ? parts.join(' · ') : 'feita, sem anotação';
 }
 
 function sessionLabel(session) {
-  const kind = session.recovery ? 'recuperação' : `Treino ${session.letter}`;
+  const kind = session.recovery ? 'recuperação' : session.letter === C.PREVIOUS ? 'treino do plano anterior' : `Treino ${session.letter}`;
   return `${C.formatDate(session.date)} · ${C.DAY_NAMES[session.day]} (${kind}) · ciclo ${session.cycle}, semana ${session.week}`;
 }
 
@@ -37,7 +38,7 @@ function renderReport(period = $('#report-period').value, now = new Date()) {
   root.append(el('p', `${name ? `${name} · ` : ''}${REPORT_PERIODS[period] || REPORT_PERIODS.all}${period === 'cycle' ? ` (ciclo ${state.selection.cycle})` : ''} · gerado em ${C.formatDate(now.toISOString())}`, 'report-meta'));
   const disclaimer = el('p', 'Resumo dos registros feitos pela própria pessoa no app, para conversar com o profissional. Não é uma avaliação nem uma prescrição.', 'report-disclaimer');
   root.append(disclaimer);
-  root.append(el('p', 'Plano: Iniciante · Base. Força de segunda a sexta, alternando a cada semana o Treino A (peito, 3 séries por exercício, escolha do usuário) e o Treino B (pernas, costas e braços, 2 séries; agachamento búlgaro com 3, orientação do profissional). Sábado e domingo, descanso. Esforço e resistência são anotações pessoais.', 'small'));
+  root.append(el('p', 'Plano: Iniciante · Base. Desde a v4.28, um grupo por dia, escolha do usuário ainda sem revisão do profissional: segunda peito e tríceps (Treino A), terça pernas · frente da coxa (B), quarta costas e bíceps (C), quinta pernas · posteriores (D), sexta ombros (E); 3 séries por exercício, um abdominal diferente por dia e cardio no fim (escada ou corda). Agachamento búlgaro: 3 × até 8, sem peso, orientação do profissional. Sábado e domingo, descanso. Registros de planos anteriores mantêm as séries que tinham. Esforço e resistência são anotações pessoais.', 'small'));
 
   const totals = el('ul', undefined, 'report-totals');
   totals.append(el('li', `Treinos de força registrados: ${report.strengthCount}`));
@@ -62,13 +63,14 @@ function renderReport(period = $('#report-period').value, now = new Date()) {
         const table = el('table', undefined, 'report-table');
         const head = el('tr');
         head.append(el('th', 'Data'));
-        exercise.rows[0].series.forEach((_, i) => head.append(el('th', `Série ${i + 1}`)));
+        const columns = Math.max(...exercise.rows.map(row => row.series.length));
+        for (let i = 0; i < columns; i++) head.append(el('th', `Série ${i + 1}`));
         const thead = el('thead'); thead.append(head);
         const tbody = el('tbody');
         for (const row of exercise.rows) {
           const tr = el('tr');
           tr.append(el('td', C.formatDate(row.date)));
-          row.series.forEach(series => tr.append(el('td', seriesText(series))));
+          for (let i = 0; i < columns; i++) tr.append(el('td', seriesText(row.series[i], Boolean(exercise.seconds))));
           tbody.append(tr);
         }
         table.append(thead, tbody);

@@ -1,10 +1,11 @@
 // Demonstrações em vídeo (v4.15). Sem internet, explica em vez de abrir um player vazio.
 import {$} from './dom.js';
 import {notify} from './notices.js';
+import {C} from './store.js';
 
 let videoTrigger = null;
 export function openVideo(id, trigger) {
-  const exercise = [...WORKOUTS.A, ...WORKOUTS.B].find(item => item.id === id);
+  const exercise = C.ALL_EXERCISES().find(item => item.id === id);
   if (!exercise) { notify('Demonstração não encontrada. Escolha outro exercício na biblioteca.'); return; }
   videoTrigger = trigger;
   $('#videotitle').textContent = exercise.name;

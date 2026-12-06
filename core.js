@@ -5,10 +5,11 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (workouts) {
   'use strict';
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-  // v4.26 · Força de segunda a sexta, alternando A e B; sábado e domingo, descanso.
-  // Semana 1: A seg/qua/sex, B ter/qui. Semana 2: inverte (B seg/qua/sex, A ter/qui).
+  // v4.28 · Um treino fixo por dia (escolha do usuário): A segunda, B terça, C quarta, D quinta, E sexta.
+  // Sábado e domingo, descanso. "week" fica no parâmetro só por compatibilidade (v4.26 alternava A e B por semana).
   const STRENGTH_DAYS = 5;
-  const letter = (day, week = 1) => day >= STRENGTH_DAYS || day < 0 ? null : (day + (week === 2 ? 1 : 0)) % 2 ? 'B' : 'A';
+  const PLAN = ['A', 'B', 'C', 'D', 'E'];
+  const letter = (day, week = 1) => Number.isInteger(day) && day >= 0 && day < STRENGTH_DAYS ? PLAN[day] : null;
   const list = (day, week = 1) => { const l = letter(day, week); return l ? workouts[l] : []; };
   const sessionKey = (cycle, week, day) => `${cycle}:${week}:${day}`;
   const parseKey = key => {
@@ -20,8 +21,12 @@
   // Ordem dos exercícios na versão 1 (dados sem schemaVersion guardavam a posição, "0-0"), antes de qualquer
   // mudança no plano. Mantida fixa para que backups antigos continuem lendo os exercícios certos.
   const LEGACY_ORDER = [['squat', 'bridge', 'hip-abduction', 'calf', 'march'], ['pushup', 'row', 'lateral-raise', 'curl']];
-  const ALL_EXERCISES = () => [...workouts.A, ...workouts.B];
-  const knownKeys = () => ALL_EXERCISES().flatMap(e => Array.from({length: e.series}, (_, i) => `${e.id}:${i}`));
+  // Todos os exercícios do catálogo (treinos do plano e extras em X), sem repetir.
+  const ALL_EXERCISES = () => { const seen = new Set(); return Object.values(workouts).flat().filter(e => !seen.has(e.id) && seen.add(e.id)); };
+  // Séries aceitas em dados guardados: até 10 por exercício, mesmo que o plano atual tenha menos ou mais
+  // (v4.28: o número de séries mudou; o registro antigo continua com as que tinha).
+  const MAX_SERIES = 10;
+  const knownKeys = () => ALL_EXERCISES().flatMap(e => Array.from({length: Math.max(e.series, MAX_SERIES)}, (_, i) => `${e.id}:${i}`));
   // Sessão em andamento: séries do plano atual do dia, mais as já marcadas de exercícios que mudaram de dia
   // (v4.25). Essas ficam guardadas, mas não contam nem entram no registro do dia.
   function normalizeSets(value, day, legacy = false, week = 1) {
@@ -47,7 +52,7 @@
   const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   function normalizeLogSets(value, day) {
     const result = {};
-    for (const e of ALL_EXERCISES()) for (let s = 0; s < e.series; s++) {
+    for (const e of ALL_EXERCISES()) for (let s = 0; s < Math.max(e.series, MAX_SERIES); s++) {
       const key = `${e.id}:${s}`;
       if (has(value, key)) result[key] = value[key] === true;
     }
@@ -59,17 +64,24 @@
   const byId = id => ALL_EXERCISES().find(e => e.id === id);
   const logExercises = log => isRecoveryLog(log) ? [] : !log.sets ? LEGACY_ORDER[log.day % 2].map(byId).filter(Boolean)
     : ALL_EXERCISES().filter(e => has(log.sets, `${e.id}:0`));
-  // Letra do treino de um registro: pelo conteúdo guardado (todo de peito = A; todo de pernas, costas e braços = B).
-  // Sem séries, ou com uma mistura do plano antigo, a letra que o dia tinha na época (segunda e quarta, A).
+  // Letra do treino de um registro, pelo conteúdo guardado: se todos os exercícios cabem num treino do plano
+  // atual, a letra dele. Sem séries (versão antiga) ou com uma mistura de planos anteriores, 'anterior'.
+  const PREVIOUS = 'anterior';
   function logLetter(log) {
     if (isRecoveryLog(log)) return null;
     const exercises = log.sets ? logExercises(log) : [];
-    if (exercises.length && exercises.every(e => workouts.A.includes(e))) return 'A';
-    if (exercises.length && exercises.every(e => workouts.B.includes(e))) return 'B';
-    return log.day % 2 ? 'B' : 'A';
+    if (!exercises.length) return PREVIOUS;
+    return PLAN.find(l => exercises.every(e => workouts[l].includes(e))) || PREVIOUS;
   }
-  const logSetTotal = log => logExercises(log).reduce((n, e) => n + e.series, 0);
-  const logSetCount = log => !log.sets ? 0 : logExercises(log).reduce((n, e) => n + Array.from({length: e.series}, (_, i) => log.sets[`${e.id}:${i}`] === true).filter(Boolean).length, 0);
+  // Séries de um exercício num registro: as que foram guardadas nele (não as do plano atual).
+  const logSeries = (log, exercise) => {
+    if (!log.sets) return exercise.series;
+    let n = 0;
+    while (n < MAX_SERIES && has(log.sets, `${exercise.id}:${n}`)) n++;
+    return n;
+  };
+  const logSetTotal = log => logExercises(log).reduce((n, e) => n + logSeries(log, e), 0);
+  const logSetCount = log => !log.sets ? 0 : logExercises(log).reduce((n, e) => n + Array.from({length: logSeries(log, e)}, (_, i) => log.sets[`${e.id}:${i}`] === true).filter(Boolean).length, 0);
   // v4.18 · Marcação opcional da série, escolhida pelo usuário. Só descreve; não muda a contagem nem o plano.
   const SET_TAGS = {'mais-leve': 'Fiz mais leve', 'parei-antes': 'Parei antes do fim', dor: 'Senti dor'};
   const setTag = value => Object.prototype.hasOwnProperty.call(SET_TAGS, value) ? value : '';
@@ -181,7 +193,7 @@
   }
   // v4.19 · Meta em palavras, para a voz: "2 × 8–12 por braço" → "2 séries de 8 a 12 por braço". Só lê o plano.
   function spokenTarget(reps) {
-    return String(reps).replace(/^(\d+)\s*×\s*/, (_, n) => `${n} ${n === '1' ? 'série' : 'séries'} de `).replace(/\s*[–-]\s*/g, ' a ');
+    return String(reps).replace(/(\d+)\s*s\b/g, '$1 segundos').replace(/^(\d+)\s*×\s*/, (_, n) => `${n} ${n === '1' ? 'série' : 'séries'} de `).replace(/\s*[–-]\s*/g, ' a ');
   }
   // Exercício feito um lado de cada vez ("por braço", "por lado", "por perna"): devolve a palavra, ou '' se não for.
   function sideWord(reps) { return /por (braço|lado|perna)/.exec(String(reps))?.[1] || ''; }
@@ -230,7 +242,7 @@
       'BEGIN:VEVENT', `UID:nsr-treino-forca-${local(start)}@no-seu-ritmo`, `DTSTAMP:${utc(now)}`,
       `DTSTART:${local(start)}`, `DTEND:${local(end)}`, `RRULE:FREQ=WEEKLY;BYDAY=${ICS_DAYS.join(',')}`,
       `SUMMARY:${icsText('Treino de força · No Seu Ritmo')}`,
-      `DESCRIPTION:${icsText('Abra o No Seu Ritmo e toque em Começar treino. Segunda a sexta, alternando peito (Treino A) e pernas, costas e braços (Treino B). Cerca de 40–65 min com pausas, no seu ritmo.\nInterrompa com tontura, dor no peito ou falta de ar.')}`,
+      `DESCRIPTION:${icsText('Abra o No Seu Ritmo e toque em Começar treino. Segunda peito e tríceps, terça pernas (frente), quarta costas e bíceps, quinta pernas (posteriores), sexta ombros; abdominal e cardio no fim. Cerca de 40–75 min com pausas, no seu ritmo.\nInterrompa com tontura, dor no peito ou falta de ar.')}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText('Hora do treino de força')}`, 'TRIGGER:PT0M', 'END:VALARM',
       'END:VEVENT', 'END:VCALENDAR'];
     return lines.map(icsFold).join('\r\n') + '\r\n';
@@ -342,7 +354,7 @@
   function cleanTips(value) {
     const tips = {};
     if (!object(value)) return tips;
-    for (const exercise of [...workouts.A, ...workouts.B]) {
+    for (const exercise of ALL_EXERCISES()) {
       const tip = cleanTip(value[exercise.id]);
       if (tip) tips[exercise.id] = tip;
     }
@@ -404,10 +416,10 @@
     const strength = logs.filter(log => !isRecoveryLog(log));
     const report = {period, strengthCount: strength.length, recoveryCount: logs.length - strength.length, setsDone: 0,
       legacyCount: strength.filter(log => log.sets === null).length, tagCounts: {}, exercises: [], sessions: []};
-    for (const exercise of [...workouts.A, ...workouts.B]) {
+    for (const exercise of ALL_EXERCISES()) {
       const rows = strength.filter(log => log.sets !== null && logExercises(log).some(e => e.id === exercise.id)).map(log => ({
         date: log.date, cycle: log.cycle, week: log.week, day: log.day,
-        series: Array.from({length: exercise.series}, (_, i) => {
+        series: Array.from({length: logSeries(log, exercise)}, (_, i) => {
           const key = `${exercise.id}:${i}`, m = log.measurements?.[key] || {};
           const row = {done: log.sets[key] === true, reps: Number.isInteger(m.reps) ? m.reps : null, resistance: typeof m.resistance === 'string' ? m.resistance.trim() : ''};
           if (setTag(m.tag)) row.tag = m.tag;
@@ -418,7 +430,7 @@
         report.setsDone += row.series.filter(s => s.done).length;
         for (const s of row.series) if (s.tag) report.tagCounts[s.tag] = (report.tagCounts[s.tag] || 0) + 1;
       });
-      report.exercises.push({id: exercise.id, name: exercise.name, target: exercise.reps, rows});
+      if (rows.length || PLAN.some(l => workouts[l].includes(exercise))) report.exercises.push({id: exercise.id, name: exercise.name, target: exercise.reps, seconds: exercise.seconds || null, rows});
     }
     report.sessions = logs.map(log => ({date: log.date, cycle: log.cycle, week: log.week, day: log.day, recovery: isRecoveryLog(log), letter: logLetter(log),
       legacy: !isRecoveryLog(log) && log.sets === null, effort: log.effort || '', note: typeof log.note === 'string' ? log.note.trim() : '', checkin: checkin(log.checkin)}));
@@ -438,10 +450,10 @@
       const c = checkin(log.checkin) || {pain: null, painAfter: null, sleep: '', energy: ''};
       const daily = [c.pain ?? '', c.painAfter ?? '', c.sleep, c.energy];
       if (isRecoveryLog(log)) { rows.push([...base, 'Recuperação', '', '', '', '', '', ...tail, '', ...daily]); continue; }
-      const workout = logLetter(log);
+      const workout = logLetter(log) === PREVIOUS ? 'plano anterior' : logLetter(log);
       if (log.sets === null) { rows.push([...base, workout, 'Séries não registradas na versão antiga', '', '', '', '', ...tail, '', ...daily]); continue; }
       for (const exercise of logExercises(log)) {
-        for (let i = 0; i < exercise.series; i++) {
+        for (let i = 0; i < logSeries(log, exercise); i++) {
           const key = `${exercise.id}:${i}`, m = log.measurements?.[key] || {};
           rows.push([...base, workout, exercise.name, i + 1, log.sets[key] === true ? 'sim' : 'não',
             Number.isInteger(m.reps) ? m.reps : '', typeof m.resistance === 'string' ? m.resistance.trim() : '', ...tail, SET_TAGS[setTag(m.tag)] || '', ...daily]);
@@ -459,5 +471,5 @@
     resume(now = Date.now()) { this.end = now + this.remaining * 1000; this.running = this.remaining > 0; }
     repeat(now = Date.now()) { this.start(this.duration, this.label, now); }
   }
-  return {backupText, backupFilename, validTime, firstTrainingStart, calendarIcs, icsFold, dayKind, weekSummary, exerciseSeries, exerciseBest, spokenTarget, sideWord, exercisesWithData, needsWelcome, repTarget, lastMeasurement, DAY_NAMES, formatDate, reportLogs, buildReport, reportCsv, csvCell, cleanName, displayName, NAME_MAX, cleanTip, setTip, TIP_MAX, backupReminder, BACKUP_DAYS, BACKUP_LOGS, returnGap, RETURN_DAYS, RETURN_LONG_DAYS, measurements, SET_TAGS, setTag, effort, checkin, checkinText, SLEEP, ENERGY, TEXT_SIZES, object, list, sessionKey, parseKey, validSetKeys, logExercises, logSetTotal, logSetCount, letter, isRecoveryLog, logLetter, STRENGTH_DAYS, LEVELS, levelProgress, normalize, emptyState, session, count, complete, newCycle, parseBackup, Timer};
+  return {backupText, backupFilename, validTime, firstTrainingStart, calendarIcs, icsFold, dayKind, weekSummary, exerciseSeries, exerciseBest, spokenTarget, sideWord, exercisesWithData, needsWelcome, repTarget, lastMeasurement, DAY_NAMES, formatDate, reportLogs, buildReport, reportCsv, csvCell, cleanName, displayName, NAME_MAX, cleanTip, setTip, TIP_MAX, backupReminder, BACKUP_DAYS, BACKUP_LOGS, returnGap, RETURN_DAYS, RETURN_LONG_DAYS, measurements, SET_TAGS, setTag, effort, checkin, checkinText, SLEEP, ENERGY, TEXT_SIZES, object, list, sessionKey, parseKey, validSetKeys, logExercises, logSetTotal, logSetCount, logSeries, letter, PLAN, PREVIOUS, ALL_EXERCISES, isRecoveryLog, logLetter, STRENGTH_DAYS, LEVELS, levelProgress, normalize, emptyState, session, count, complete, newCycle, parseBackup, Timer};
 });

@@ -18,6 +18,16 @@ const RECOVERY_DAYS = {
   }
 };
 
+// v4.28 · Um treino fixo por dia (escolha do usuário). O cardio do fim muda com o dia: escada na segunda,
+// quarta e sexta; corda (pulando de verdade) na terça e na quinta.
+const TITLES = {A: 'Peito e tríceps', B: 'Pernas · frente da coxa', C: 'Costas e bíceps', D: 'Pernas · posteriores', E: 'Ombros'};
+const workoutTitle = letter => TITLES[letter] || '';
+const cardioFor = day => day === 1 || day === 3 ? 'jump-rope' : 'stairs';
+const CARDIO = {
+  stairs: {step: 'min · escada', label: 'Cardio · escada', text: 'Cardio: até 10 minutos subindo e descendo a escada, em ritmo confortável e segurando no corrimão. Pode dividir em blocos menores e encerrar antes se precisar.'},
+  'jump-rope': {step: 'min · corda', label: 'Cardio · corda', text: 'Cardio: pular corda até 10 minutos, em blocos de 30 segundos pulando e 30 parado. Pulos baixos, de tênis, em piso que amorteça. Se a lombar doer, pare e troque pela escada.'}
+};
+
 function applyText() {
   const size = state.preferences.textSize || 'normal';
   if (size === 'normal') delete document.documentElement.dataset.text;
@@ -34,7 +44,7 @@ function applyTheme() {
 }
 
 export function renderDesign() {
-  renderCardio();
+  renderCardio(state.selection.day);
   applyTheme();
   applyText();
   const now = new Date(),
@@ -67,10 +77,10 @@ export function renderDesign() {
     $('#recovery-panel').innerHTML = `<div class="recovery-mark" aria-hidden="true">${day===6?'☼':'◯'}</div><h2>${day===6?'Uma pausa faz parte.':'Descansar também é treino.'}</h2><p>${p.text}</p>${p.seconds?`<div class="backup-actions"><button data-timer="${p.seconds}" data-label="Movimento leve">Cronometrar 10 min</button><button data-video="march">Ver marcha em casa</button></div>`:''}<p class="small">Registrar este dia não adiciona um treino de força às suas metas.</p>`;
   } else {
     const letter = C.letter(day, week);
-    $('#title').textContent = letter === 'B' ? 'Pernas, costas e braços' : 'Peito e controle';
+    $('#title').textContent = workoutTitle(letter);
     const when = day === (now.getDay() + 6) % 7 ? 'HOJE' : DAYS[day].toUpperCase();
     $('#type').textContent = `${when} · TREINO ${letter}`;
-    // v4.25 · Estimativa aproximada: 20 min de aquecimento, caminhada e desaceleração, mais cerca de 2 min por série
+    // v4.25 · Estimativa aproximada: 20 min de aquecimento, cardio e desaceleração, mais cerca de 2 min por série
     // (execução e descanso). Arredondada em faixas de 10 min; não é meta.
     const sets = C.validSetKeys(day, week).length, low = Math.floor((20 + sets * 2) / 5) * 5, setsLow = Math.floor(sets * 2 / 5) * 5;
     $('#subtitle').textContent = `${currentList().length} exercícios · ${sets} séries · ${low}–${low + 10} min`;
@@ -99,8 +109,12 @@ function renderName(hour = new Date().getHours()) {
   if (document.activeElement !== $('#user-name')) $('#user-name').value = state.userName || '';
 }
 
-function renderCardio() {
-  $('#cardio').textContent = 'Até 10 minutos de caminhada ou marcha confortável, sem saltos. Pode dividir em blocos menores e encerrar antes se precisar. Use a corda apenas como simulação, com os pés no chão.';
+function renderCardio(day) {
+  const id = cardioFor(day), c = CARDIO[id];
+  $('#cardio').textContent = c.text;
+  const step = document.querySelector('.steps [data-timer="600"]');
+  if (step) { step.dataset.label = c.label; step.querySelector('span').textContent = c.step; }
+  document.querySelectorAll('[data-cardio-video]').forEach(button => { button.dataset.video = id; });
 }
 
 function renderTodayNotice(now = new Date()) {
@@ -128,7 +142,8 @@ export function init() {
     `<article><h3>Halteres · 2 × 10 kg</h3><p>Use com controle. Se a técnica piorar, troque pela mochila leve ou pelos elásticos. Retire o plástico antes de usar, para o halter não escorregar.</p></article>` +
     `<article><h3>Elásticos tubulares</h3><p>4 tubos (verde, vermelho, preto e azul), 2 alças com mosquetões e uma tira que parece ser de tornozelo. A força de cada cor ainda não foi conferida: veja a tabela na embalagem, no manual ou na alça. Feche os mosquetões até travar e confira tubos e alças antes de cada sessão.</p></article>` +
     `<article><h3>Faixa longa preta</h3><p>Faixa larga em laço (super band), como a do vídeo de rosca de bíceps. Pise no centro com os dois pés. A força dela também não foi conferida.</p></article>` +
-    `<article><h3>Corda</h3><p>Nesta base, use só como simulação, com os pés no chão.</p></article>` +
+    `<article><h3>Corda</h3><p>Para pular de verdade, no cardio de terça e quinta (sua escolha, ainda sem revisão do profissional). Pulos baixos, de tênis, em piso que amorteça. Se a lombar doer, troque pela escada.</p></article>` +
+    `<article><h3>Escada</h3><p>Cardio de segunda, quarta e sexta, e o degrau da subida e da ponte com pés elevados. Segure no corrimão e pise com o pé inteiro.</p></article>` +
     `<article><h3>Cabo de vassoura</h3><p>Referência de movimento. Não deve sustentar seu peso.</p></article>` +
     `<article><h3>Suportes de flexão · par</h3><p>Apoios em H com espuma, para a flexão no chão. Deixam o punho reto em vez de dobrado. Use no piso firme, sem tapete que escorregue, e confira se não balançam. Com eles dá para descer mais: desça só até a altura confortável de sempre.</p></article>` +
     `<article><h3>Banco reto · a comprar</h3><p>Banco fixo de academia (90 cm ou 1 m; o anúncio diz que suporta 250 kg). Quando chegar, serve de apoio firme para a flexão inclinada e para a mão na remada. É baixo para apoiar o equilíbrio em pé; nesses exercícios, continue na bancada. Antes de usar, confira se está nivelado e não balança.</p></article>` +

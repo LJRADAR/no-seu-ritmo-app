@@ -3,7 +3,7 @@ import {C, state} from './store.js';
 
 // v4.12 · Evolução com gráficos: semana em barras e um gráfico por exercício.
 // Os gráficos só mostram o que foi anotado. Não sugerem carga nem mudam o plano.
-const EVO_KIND = {A: 'Treino A', B: 'Treino B', pausa: 'descanso'};
+const EVO_KIND = {A: 'Treino A', B: 'Treino B', C: 'Treino C', D: 'Treino D', E: 'Treino E', pausa: 'descanso'};
 let evoExercise = null;
 
 function evoEl(tag, className, text) {

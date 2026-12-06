@@ -6,7 +6,8 @@ import {notify} from './notices.js';
 
 // Recursos de experiência; o plano e os identificadores de séries são preservados.
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-export const equipment = id => ['curl', 'lateral-raise', 'band-crossover'].includes(id) ? 'band' : ['row', 'dumbbell-press', 'dumbbell-fly'].includes(id) ? 'weight' : 'body';
+// v4.28 · O equipamento vem do próprio exercício (campo "equipment" em exercises.js).
+export const equipment = id => C.ALL_EXERCISES().find(e => e.id === id)?.equipment || 'body';
 const equipmentName = {
   body: 'Peso corporal / apoio',
   weight: 'Halter / mochila',
@@ -36,7 +37,8 @@ export function renderExperience() {
     panel.className = 'performance-fields';
     panel.open = !!wasOpen;
     const summary = document.createElement('summary');
-    summary.textContent = 'Anotar repetições e resistência';
+    const unit = e.seconds ? 's' : 'reps';
+    summary.textContent = e.seconds ? 'Anotar segundos' : 'Anotar repetições e resistência';
     panel.append(summary);
     const hint = document.createElement('p');
     hint.className = 'small';
@@ -48,7 +50,7 @@ export function renderExperience() {
       const row = document.createElement('div');
       row.className = 'measurement-row';
       const repsLabel = document.createElement('label');
-      repsLabel.textContent = `Série ${i+1} · reps`;
+      repsLabel.textContent = `Série ${i+1} · ${e.seconds ? 'segundos' : 'reps'}`;
       const reps = document.createElement('input');
       reps.type = 'number';
       reps.min = '0';
@@ -56,7 +58,7 @@ export function renderExperience() {
       reps.step = '1';
       reps.inputMode = 'numeric';
       reps.value = data.reps ?? '';
-      reps.setAttribute('aria-label', `${e.name}, série ${i+1}, repetições`);
+      reps.setAttribute('aria-label', `${e.name}, série ${i+1}, ${e.seconds ? 'segundos' : 'repetições'}`);
       reps.oninput = () => {
         if (!reps.validity.valid) return;
         data.reps = reps.value === '' ? null : Number(reps.value);
@@ -105,7 +107,7 @@ export function renderExperience() {
         length: e.series
       }, (_, i) => {
         const m = previous.measurements[`${e.id}:${i}`];
-        return `S${i+1}: ${m?.reps??'—'} reps · ${m?.resistance||'sem resistência anotada'}`;
+        return `S${i+1}: ${m?.reps??'—'} ${unit} · ${m?.resistance||'sem resistência anotada'}`;
       }).join(' / ');
       panel.append(past);
     }
@@ -208,7 +210,7 @@ function renderLibrary() {
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const term = normalize($('#exercise-search').value),
     filter = $('#equipment-filter').value;
-  const exercises = [...WORKOUTS.A, ...WORKOUTS.B].filter(e => normalize(`${e.name} ${e.focus}`).includes(term) && (filter === 'all' || equipment(e.id) === filter));
+  const exercises = C.ALL_EXERCISES().filter(e => normalize(`${e.name} ${e.focus}`).includes(term) && (filter === 'all' || equipment(e.id) === filter));
   $('#library-count').textContent = `${exercises.length} exercícios encontrados no seu plano.`;
   $('#exercise-library').innerHTML = exercises.map(e => `<article class="library-item"><div><span class="equipment-tag">${equipmentName[equipment(e.id)]}</span><h3>${escapeHtml(e.name)}</h3><p>${escapeHtml(e.instruction)}</p></div><button data-video="${e.id}">Ver demonstração</button></article>`).join('') || '<p>Nenhum exercício encontrado. Tente outro termo ou equipamento.</p>';
 }

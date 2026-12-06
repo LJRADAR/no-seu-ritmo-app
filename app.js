@@ -133,7 +133,7 @@ export function renderHistory() {
     const when = log.date ? new Date(log.date) : null;
     const valid = when && Number.isFinite(when.getTime());
     const shortDay = valid ? when.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}) : 'sem data';
-    title.textContent = `${DAYS[log.day]}, ${shortDay} · ${C.isRecoveryLog(log) ? 'Recuperação' : `Treino ${C.logLetter(log)}`}`;
+    title.textContent = `${DAYS[log.day]}, ${shortDay} · ${C.isRecoveryLog(log) ? 'Recuperação' : C.logLetter(log) === C.PREVIOUS ? 'Treino do plano anterior' : `Treino ${C.logLetter(log)}`}`;
     const meta = document.createElement('span');
     meta.className = 'hi-meta';
     const total = log.sets ? C.logSetTotal(log) : 0;
@@ -154,7 +154,7 @@ export function renderHistory() {
     details.className = 'small';
     details.textContent = C.isRecoveryLog(log) ? 'Dia de recuperação. Não conta como treino de força.' : log.sets === null
       ? 'Registro anterior à atualização: as séries não foram guardadas naquela versão.'
-      : C.logExercises(log).map(e => `${e.name}: ${Array.from({length: e.series}, (_, i) => log.sets[`${e.id}:${i}`] === true).filter(Boolean).length}/${e.series}`).join(' · ');
+      : C.logExercises(log).map(e => { const n = C.logSeries(log, e); return `${e.name}: ${Array.from({length: n}, (_, i) => log.sets[`${e.id}:${i}`] === true).filter(Boolean).length}/${n}`; }).join(' · ');
     const button = document.createElement('button');
     button.textContent = 'Desfazer registro';
     button.onclick = () => ask('Desfazer este registro?', 'A conclusão sairá do histórico. Suas séries e notas da sessão serão mantidas.', () => {
@@ -164,9 +164,9 @@ export function renderHistory() {
       notify('Registro desfeito. A sessão continua disponível.');
     });
     const performance = document.createElement('p'); performance.className = 'small';
-    performance.textContent = C.logExercises(log).flatMap(e => Array.from({length:e.series}, (_,i) => {
+    performance.textContent = C.logExercises(log).flatMap(e => Array.from({length: C.logSeries(log, e)}, (_,i) => {
       const m = log.measurements?.[`${e.id}:${i}`];
-      return m && (m.reps !== null || m.resistance) ? `${e.name}, S${i+1}: ${m.reps ?? '—'} reps · ${m.resistance || 'sem resistência anotada'}` : '';
+      return m && (m.reps !== null || m.resistance) ? `${e.name}, S${i+1}: ${m.reps ?? '—'} ${e.seconds ? 's' : 'reps'} · ${m.resistance || 'sem resistência anotada'}` : '';
     })).filter(Boolean).join(' | ') + (log.effort ? ` · Esforço: ${log.effort}` : '');
     const body = document.createElement('div');
     body.className = 'hi-body';

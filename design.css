@@ -127,6 +127,7 @@ header,main,footer{max-width:1120px;margin:auto}header{display:flex;justify-cont
 .wk-ring span{color:var(--muted)}
 .wk-rest-buttons{display:flex;gap:10px}
 .wk-secondary{min-height:48px;padding:10px 20px;border-radius:14px;font-weight:600}
+.wk-hold{width:100%;margin-top:10px;font-variant-numeric:tabular-nums}
 .wk-wide{display:block;width:100%;margin-top:10px}
 .wk-next{display:flex;flex-direction:column;gap:2px;width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-align:left}
 .wk-next .muted{color:var(--muted);font-size:0.8125rem}
